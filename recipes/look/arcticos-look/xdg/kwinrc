@@ -1,0 +1,23 @@
+# ArcticOS defaults (arcticos-look). A user's own ~/.config/kwinrc wins.
+# Window title bars: Klassy, set up as in the approved designs
+# (/etc/xdg/klassy/klassyrc): the app's icon on the left; minimise,
+# maximise and close on the right; no side borders (the window keeps its
+# rounded corners and a thin white edge; the edges can still be dragged).
+[org.kde.kdecoration2]
+library=org.kde.klassy
+theme=Klassy
+ButtonsOnLeft=M
+ButtonsOnRight=IAX
+BorderSize=None
+BorderSizeAuto=false
+
+# KWin's blur: what makes the see-through title bars, menus, windows and
+# panels "frosted". On (KWin's own default too), a bit softer than KWin's
+# strongest, and the colours behind it a little more vivid (the designs'
+# "saturate(1.3)").
+[Plugins]
+blurEnabled=true
+
+[Effect-blur]
+BlurStrength=12
+Saturation=130

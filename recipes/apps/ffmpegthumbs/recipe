@@ -1,0 +1,31 @@
+# KDE Gear 26.08.3: ffmpegthumbs (not in BLFS 13.1). Video thumbnails in
+# Dolphin, made with FFmpeg.
+name=ffmpegthumbs
+version=26.08.3
+release=1
+description="Video thumbnailer (FFmpeg)"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/ffmpegthumbs-$version.tar.xz)
+sha256=(e55a6db0c4582648a6912fb2eebbd5a8cc60e6ef50a90dac03c75e7e69eb6347)
+depends=(kio kconfig ffmpeg)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

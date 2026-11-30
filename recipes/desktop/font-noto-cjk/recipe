@@ -1,0 +1,18 @@
+# ArcticOS: Noto Sans CJK (Chinese, Japanese and Korean text on web pages and
+# in games' chats; without it those show as empty boxes). One collection
+# file with all weights and the four language variants.
+name=font-noto-cjk
+version=2.004
+release=1
+description="Noto Sans CJK fonts (Chinese, Japanese, Korean)"
+url=https://github.com/notofonts/noto-cjk
+license="OFL-1.1"
+groups=(desktop)
+source=(NotoSansCJK-$version.ttc.zip::https://github.com/notofonts/noto-cjk/releases/download/Sans$version/00_NotoSansCJK.ttc.zip)
+sha256=(a56077736038875f3a5b1e6715b2713a2bd049cc0bf0dfdf645927b070d38bfc)
+depends=(fontconfig)
+
+package() {
+  install -Dm644 "$(find . -name 'NotoSansCJK.ttc' | head -1)" "$PKG"/usr/share/fonts/noto-cjk/NotoSansCJK.ttc
+  install -Dm644 LICENSE "$PKG"/usr/share/licenses/font-noto-cjk/LICENSE
+}

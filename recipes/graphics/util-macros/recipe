@@ -1,0 +1,14 @@
+# BLFS: util-macros (autoconf macros every Xorg package uses)
+name=util-macros
+version=1.20.2
+release=1
+description="Xorg autoconf macros"
+url=https://www.x.org
+license=MIT
+groups=(graphics)
+source=(https://www.x.org/releases/individual/util/util-macros-$version.tar.xz)
+sha256=(9ac269eba24f672d7d7b3574e4be5f333d13f04a7712303b1821b2a51ac82e8e)
+depends=()
+
+build() { ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static; }
+package() { make DESTDIR="$PKG" install; }

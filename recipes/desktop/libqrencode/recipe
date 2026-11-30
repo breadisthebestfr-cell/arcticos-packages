@@ -1,0 +1,23 @@
+# BLFS 13.1: libqrencode (QR codes; Prison uses it, e.g. sharing Wi-Fi details)
+name=libqrencode
+version=4.1.1
+release=1
+description="QR Code encoding library"
+url=https://fukuchi.org/works/qrencode/
+license="LGPL-2.1-or-later"
+groups=(desktop)
+source=(https://github.com/fukuchi/libqrencode/archive/v$version/libqrencode-$version.tar.gz)
+sha256=(5385bc1b8c2f20f3b91d258bf8ccc8cf62023935df2d2676b5b67049f31a049c)
+md5=(486f879d1638d3fb58a4a5d45a88c600)
+depends=(glibc libpng)
+makedepends=(autoconf automake libtool)
+
+# ArcticOS: no doxygen API docs (the book's optional step)
+build() {
+  sh autogen.sh
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,25 @@
+#!/bin/bash
+# The ArcticOS installer's last step. Calamares runs it on the live system
+# (not inside the new one), with the new system's folder:
+#   /usr/libexec/arcticos/installer-finish /tmp/calamares-root-xxxx
+# 1. deletes what only the live ISO has (build.sh iso lists those files
+#    in /etc/arcticos/live-only.list: the live user, autologin, ...)
+# 2. removes the installer itself from the new system (frost remove)
+# 3. keeps the installer's log there: /var/log/installer.log
+set -euo pipefail
+T=${1:?usage: installer-finish <new system folder>}
+T=${T%/}
+[[ -n $T && -d $T/usr/lib && -e $T/etc/os-release ]] || { echo "not a system folder: $T" >&2; exit 1; }
+L=$T/etc/arcticos/live-only.list
+if [[ -f $L ]]; then
+  while read -r f; do
+    [[ $f == /* && $f != *..* && $f != / ]] || continue
+    if [[ -d $T$f && ! -L $T$f ]]; then rm -r -- "$T$f"; else rm -f -- "$T$f"; fi
+    echo "removed live-only $f"
+  done < <(grep -v '^[[:space:]]*\(#\|$\)' "$L")
+  rm -f "$L"
+fi
+frost --root "$T" remove -y calamares yaml-cpp
+# the installer's log, for later (the part written so far)
+install -Dm600 /root/.cache/calamares/session.log "$T"/var/log/installer.log 2>/dev/null || true
+echo "installer removed from the new system"

@@ -1,0 +1,20 @@
+# BLFS 13.1: xcb-util-renderutil (XCB helper library; Qt's X11 support needs it)
+name=xcb-util-renderutil
+version=0.3.10
+release=1
+description="XCB Render extension helpers"
+url=https://xcb.freedesktop.org
+license="MIT"
+groups=(desktop)
+source=(https://xorg.freedesktop.org/archive/individual/lib/xcb-util-renderutil-$version.tar.xz)
+sha256=(3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba)
+md5=(193b890e2a89a53c31e2ece3afcbd55f)
+depends=(glibc libxcb)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

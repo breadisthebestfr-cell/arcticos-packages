@@ -1,0 +1,47 @@
+# MLFS 13.1, 8.17 Tcl
+name=tcl
+version=8.6.18
+release=1
+description="Tool Command Language (for test suites)"
+license="TCL"
+groups=(base)
+source=(https://downloads.sourceforge.net/tcl/tcl$version-src.tar.gz
+        https://downloads.sourceforge.net/tcl/tcl$version-html.tar.gz)
+sha256=(14f9af32b1767ff718477a8f974ad03c34341097e6b43f4ce54644ee974e268e
+        bee2d83a19ce50624eeae951be29fe5f654b171357a6391123caf18107cec543)
+depends=(glibc zlib)
+
+build() {
+  TCLSRC=$(pwd)
+  cd unix
+  ./configure --prefix=/usr           \
+              --mandir=/usr/share/man \
+              --disable-rpath
+  make
+  sed -e "s|$TCLSRC/unix|/usr/lib|" \
+      -e "s|$TCLSRC|/usr/include|"  \
+      -i tclConfig.sh
+  sed -e "s|$TCLSRC/unix/pkgs/tdbc1.1.13|/usr/lib/tdbc1.1.13|" \
+      -e "s|$TCLSRC/pkgs/tdbc1.1.13/generic|/usr/include|"     \
+      -e "s|$TCLSRC/pkgs/tdbc1.1.13/library|/usr/lib/tcl8.6|"  \
+      -e "s|$TCLSRC/pkgs/tdbc1.1.13|/usr/include|"             \
+      -i pkgs/tdbc1.1.13/tdbcConfig.sh
+  sed -e "s|$TCLSRC/unix/pkgs/itcl4.3.7|/usr/lib/itcl4.3.7|" \
+      -e "s|$TCLSRC/pkgs/itcl4.3.7/generic|/usr/include|"    \
+      -e "s|$TCLSRC/pkgs/itcl4.3.7|/usr/include|"            \
+      -i pkgs/itcl4.3.7/itclConfig.sh
+}
+check() { cd unix; LC_ALL=C.UTF-8 make test; }
+package() {
+  cd unix
+  make DESTDIR="$PKG" install
+  chmod 644 "$PKG"/usr/lib/libtclstub8.6.a
+  chmod -v u+w "$PKG"/usr/lib/libtcl8.6.so
+  make DESTDIR="$PKG" install-private-headers
+  ln -sfv tclsh8.6 "$PKG"/usr/bin/tclsh
+  mv -v "$PKG"/usr/share/man/man3/{Thread,Tcl_Thread}.3
+  cd ..
+  tar -xf "$SRCDIR"/tcl$version-html.tar.gz --strip-components=1
+  mkdir -v -p "$PKG"/usr/share/doc/tcl-$version
+  cp -v -r  ./html/* "$PKG"/usr/share/doc/tcl-$version
+}

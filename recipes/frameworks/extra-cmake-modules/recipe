@@ -1,0 +1,33 @@
+# BLFS 13.1: Extra-CMake-Modules (KDE's CMake helpers; every KDE package
+# builds with them). Frameworks 6.32.0.
+name=extra-cmake-modules
+version=6.32.0
+release=1
+description="Extra CMake modules used by KDE"
+url=https://invent.kde.org/frameworks/extra-cmake-modules
+license="BSD-3-Clause"
+groups=(frameworks)
+source=(https://download.kde.org/stable/frameworks/${version%.*}/extra-cmake-modules-$version.tar.xz)
+sha256=(305f4e2b82eb073be6ac3e50ace85578b3c0c409be262ccc51d445449e3d9312)
+depends=(cmake)
+
+prepare() {
+  sed -i '/"lib64"/s/64//' kde-modules/KDEInstallDirsCommon.cmake
+  sed -e '/PACKAGE_INIT/i set(SAVE_PACKAGE_PREFIX_DIR "${PACKAGE_PREFIX_DIR}")' \
+      -e '/^include/a set(PACKAGE_PREFIX_DIR "${SAVE_PACKAGE_PREFIX_DIR}")' \
+      -i ECMConfig.cmake.in
+}
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D BUILD_WITH_QT6=ON         \
+        -D BUILD_TESTING=OFF         \
+        -D DOC_INSTALL_DIR=/usr/share/doc/extra-cmake-modules-$version \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,29 @@
+# BLFS 13.1: libXcursor (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libXcursor
+version=1.2.3
+release=2
+description="X cursor management library (64 + 32-bit)"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libXcursor-$version.tar.xz)
+sha256=(fde9402dd4cfe79da71e2d96bb980afc5e6ff4f8a7d74c159e1966afb2b2c2c0)
+md5=(5ce55e952ec2d84d9817169d5fdb7865)
+depends=(glibc libX11 libXrender libXfixes)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libXcursor-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # ArcticOS (B11): 32-bit copy for Steam; only the libraries go into the package
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

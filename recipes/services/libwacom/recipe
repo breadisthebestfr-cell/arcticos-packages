@@ -1,0 +1,28 @@
+# BLFS 13.1: libwacom (knows drawing tablets; Plasma's Drawing Tablet
+# settings page needs it)
+name=libwacom
+version=2.19.1
+release=1
+description="Library to identify graphics tablets and their features"
+url=https://github.com/linuxwacom/libwacom
+license="HPND"
+groups=(services)
+source=(https://github.com/linuxwacom/libwacom/releases/download/libwacom-$version/libwacom-$version.tar.xz)
+sha256=(a1e5b1e7ef60fa70ed05b55d888d980ec7e86bd15594857f3c48c529b661bf32)
+md5=(83baa1eb388d506b670d13a8a18ff224)
+depends=(glib libgudev libevdev libxml2 systemd)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release \
+        -D tests=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

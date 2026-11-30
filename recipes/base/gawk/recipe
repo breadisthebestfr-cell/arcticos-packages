@@ -1,0 +1,22 @@
+# MLFS 13.1, 8.32 Gawk
+name=gawk
+version=5.4.1
+release=1
+description="GNU awk"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/gawk/gawk-$version.tar.xz)
+sha256=(07f6f7342b7febe4313fc2c2542ad93d64fe20ad8717200109f105a826f5fd37)
+depends=(glibc readline mpfr)
+
+prepare() { sed -i 's/extras//' Makefile.in; }
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { chown -R tester .; su tester -c "PATH=$PATH make check"; }
+package() {
+  make DESTDIR="$PKG" install
+  ln -sfv gawk.1 "$PKG"/usr/share/man/man1/awk.1
+  install -vDm644 doc/{awkforai.txt,*.{eps,pdf,jpg}} -t "$PKG"/usr/share/doc/gawk-$version
+}

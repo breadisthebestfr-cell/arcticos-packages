@@ -1,0 +1,28 @@
+# BLFS: FLAC (lossless audio codec; 64 + 32-bit)
+name=flac
+version=1.5.0
+release=1
+description="Free Lossless Audio Codec (64 + 32-bit libraries)"
+url=https://xiph.org/flac
+license="BSD-3-Clause AND GPL-2.0-or-later"
+groups=(audio)
+source=(https://downloads.xiph.org/releases/flac/flac-$version.tar.xz)
+sha256=(f2c1c76592a82ffff8413ba3c4a1299b6c7ab06c734dee03fd88630485c2b920)
+depends=(glibc gcc libogg)
+
+build() {
+  ./configure --prefix=/usr --disable-static --disable-thorough-tests \
+              --disable-doxygen-docs --docdir=/usr/share/doc/flac-$version
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --libdir=/usr/lib32 \
+      --host=i686-pc-linux-gnu --disable-static --disable-programs --disable-examples \
+      --disable-doxygen-docs
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

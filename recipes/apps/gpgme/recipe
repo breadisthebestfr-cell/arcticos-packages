@@ -1,0 +1,23 @@
+# BLFS 13.1: GPGME (library interface to gpg; Flatpak and OSTree use it)
+name=gpgme
+version=2.1.2
+release=1
+description="GnuPG Made Easy (C library)"
+url=https://gnupg.org/software/gpgme/
+license="LGPL-2.1-or-later"
+groups=(apps)
+source=(https://www.gnupg.org/ftp/gcrypt/gpgme/gpgme-$version.tar.bz2)
+sha256=(0687a95b299871c4141f507c0f740de6b429c9ac067d0fa4e062e3264df5fb77)
+md5=(58448073da13a22e878adfb22a988d4d)
+depends=(libassuan libgpg-error gnupg)
+
+build() {
+  mkdir build
+  cd    build
+  ../configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

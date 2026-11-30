@@ -1,0 +1,29 @@
+# BLFS 13.1: kImageAnnotator (arrows, text and boxes on images; Gwenview's
+# "Annotate" tool)
+name=kimageannotator
+version=0.7.2
+release=1
+description="Image annotation library"
+url=https://github.com/ksnip/kImageAnnotator
+license="LGPL-3.0-or-later"
+groups=(apps)
+source=(kImageAnnotator-$version.tar.gz::https://github.com/ksnip/kImageAnnotator/archive/v$version/kImageAnnotator-$version.tar.gz)
+sha256=(7eb593d975b1590a184354ef68dbc3c26479d58eaea00de461d73695176f623c)
+md5=(12811a2611613152b8dccc266a8f4804)
+depends=(qtbase qtsvg kcolorpicker libX11)
+makedepends=(cmake qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D BUILD_SHARED_LIBS=ON      \
+        -D BUILD_WITH_QT6=ON         \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,27 @@
+# BLFS 13.1: libqalculate (the calculator behind KRunner: type "2+2" or
+# "20 EUR in USD" in the launcher)
+name=libqalculate
+version=5.12.0
+release=1
+description="Multi-purpose calculator library"
+url=https://qalculate.github.io
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://github.com/Qalculate/libqalculate/releases/download/v$version/libqalculate-$version.tar.gz)
+sha256=(f3dfdcf97d5a9e3a5bc0ebe66afd184721b606276eee3ba0ada8c92a5e71d44c)
+md5=(46f93f638b6ce747f17dba955f95c9cf)
+depends=(glibc gcc curl icu libxml2 mpfr gmp readline)
+makedepends=(gettext)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/libqalculate-$version
+  make
+}
+check() {
+  make check
+}
+package() {
+  make DESTDIR="$PKG" install
+}

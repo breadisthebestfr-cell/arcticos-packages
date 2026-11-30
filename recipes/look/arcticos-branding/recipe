@@ -1,0 +1,71 @@
+# ArcticOS (Look track, L1 part + wallpapers): the logo and the two
+# wallpaper photos, installed where everything else finds them.
+# Not part of any upstream package.
+# - the logo SVGs (designed by the owner, branding/logo/final/) in
+#   /usr/share/arcticos/logo/, plus PNG copies 16 to 1024 px made here with
+#   rsvg-convert: the logo uses an SVG mask for its cut lines, which Qt's
+#   SVG renderer (Plasma, SDDM, icons) can't draw, librsvg can
+# - the logo as the icon "arcticos-logo" (hicolor, PNG sizes only, so Qt
+#   never draws the SVG without its cuts): os-release's LOGO= names it, the
+#   app launcher on the top bar shows it
+# - the photos as Plasma wallpapers: ArcticOS-Tatra (desktop) and
+#   ArcticOS-Rainier (login and lock screen); their licences ask for
+#   credit: /usr/share/arcticos/CREDITS and the wallpapers' own details
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-branding
+version=1
+release=2
+description="ArcticOS logo, icons and wallpapers"
+license="GPL-3.0-or-later AND CC-BY-4.0 AND CC-BY-SA-4.0 AND LicenseRef-ArcticOS-name-and-logo"
+groups=(look)
+source=(arcticos-logo.svg::../../../branding/logo/final/arcticos-logo.svg
+        arcticos-logo-mono-dark.svg::../../../branding/logo/final/arcticos-logo-mono-dark.svg
+        arcticos-logo-mono-white.svg::../../../branding/logo/final/arcticos-logo-mono-white.svg
+        arcticos-logo-mono-currentcolor.svg::../../../branding/logo/final/arcticos-logo-mono-currentcolor.svg
+        tatra-winter.jpg::../../../branding/wallpapers/tatra-winter.jpg
+        rainier-clouds.jpg::../../../branding/wallpapers/rainier-clouds.jpg
+        CREDITS.md::../../../branding/wallpapers/CREDITS.md)
+sha256=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+makedepends=(librsvg)
+depends=(hicolor-icon-theme)
+
+wallpaper() {   # <id> <name> <author> <licence> <photo> <WxH>
+  local w=$PKG/usr/share/wallpapers/$1
+  install -Dm644 "$SRCDIR"/$5 "$w"/contents/images/$6.jpg
+  cat > "$w"/metadata.json << EOW
+{
+    "KPlugin": {
+        "Id": "$1",
+        "Name": "$2",
+        "Authors": [ { "Name": "$3" } ],
+        "License": "$4"
+    }
+}
+EOW
+  python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$w"/metadata.json
+}
+
+package() {
+  local l=$PKG/usr/share/arcticos/logo s f
+  install -d "$l"
+  for f in arcticos-logo arcticos-logo-mono-dark arcticos-logo-mono-white arcticos-logo-mono-currentcolor; do
+    install -m644 "$SRCDIR"/$f.svg "$l"/
+  done
+  for s in 16 22 24 32 48 64 128 256 512 1024; do
+    rsvg-convert -w $s -h $s -o "$l"/arcticos-logo-$s.png "$SRCDIR"/arcticos-logo.svg
+    rsvg-convert -w $s -h $s -o "$l"/arcticos-logo-mono-white-$s.png "$SRCDIR"/arcticos-logo-mono-white.svg
+    [[ $s == 1024 ]] && continue
+    install -Dm644 "$l"/arcticos-logo-$s.png "$PKG"/usr/share/icons/hicolor/${s}x${s}/apps/arcticos-logo.png
+  done
+  # the PNGs really are pictures of the right size
+  python3 - "$l"/arcticos-logo-256.png << 'PY'
+import struct, sys
+d = open(sys.argv[1], "rb").read(32)
+assert d[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
+assert struct.unpack(">II", d[16:24]) == (256, 256), "wrong size"
+PY
+  wallpaper ArcticOS-Tatra "Tatra Winter" "Radek Kucharski" CC-BY-4.0 tatra-winter.jpg 3840x2160
+  wallpaper ArcticOS-Rainier "Rainier Above the Clouds" "Timothy A. Gonsalves" CC-BY-SA-4.0 rainier-clouds.jpg 3840x2560
+  install -Dm644 "$SRCDIR"/CREDITS.md "$PKG"/usr/share/arcticos/CREDITS
+}

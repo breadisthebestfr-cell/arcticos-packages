@@ -1,0 +1,21 @@
+# BLFS: Vulkan-Tools (vulkaninfo and the vkcube demo)
+name=vulkan-tools
+version=1.4.363.0
+release=1
+description="Vulkan utilities: vulkaninfo, vkcube"
+url=https://github.com/KhronosGroup/Vulkan-Tools
+license=Apache-2.0
+groups=(graphics)
+source=(Vulkan-Tools-$version.tar.gz::https://github.com/KhronosGroup/Vulkan-Tools/archive/vulkan-sdk-$version.tar.gz)
+sha256=(6cbeb83294434e636a0c78760f1a6dfe3e50c1bab0cffa154603ce73e70508f1)
+depends=(glibc gcc vulkan-loader libX11 libxcb wayland)
+makedepends=(cmake ninja python vulkan-headers volk wayland-protocols glslang)
+
+build() {
+  cmake -B build -G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release \
+        -D BUILD_CUBE=ON -D BUILD_VULKANINFO=ON -D BUILD_ICD=OFF -D BUILD_TESTS=OFF \
+        -D BUILD_WSI_XCB_SUPPORT=ON -D BUILD_WSI_XLIB_SUPPORT=ON \
+        -D BUILD_WSI_WAYLAND_SUPPORT=ON -D BUILD_WSI_DIRECTFB_SUPPORT=OFF -W no-dev
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

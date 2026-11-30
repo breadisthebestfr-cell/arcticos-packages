@@ -1,0 +1,31 @@
+# BLFS 13.1: kirigami-addons (extra building blocks for Kirigami/QML
+# programs). ArcticOS: newest release 1.16.1 (the book has 1.13.1).
+name=kirigami-addons
+version=1.16.1
+release=1
+description="Extra Kirigami widgets (forms, dialogs, date pickers) used by Plasma and apps"
+url=https://invent.kde.org/libraries/kirigami-addons
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/kirigami-addons/kirigami-addons-$version.tar.xz)
+sha256=(124b01267acf603c3afd9fb9599a33fee7a28d65756890163e9593a3932084dd)
+depends=(kirigami ki18n kcoreaddons kconfig kguiaddons kcolorscheme kiconthemes kcrash kglobalaccel qtdeclarative vulkan-loader)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,41 @@
+# BLFS 13.1: p11-kit (the system's list of trusted certificate authorities,
+# filled by make-ca)
+name=p11-kit
+version=0.26.5
+release=1
+description="PKCS#11 module loader and certificate trust store"
+url=https://p11-glue.github.io/p11-glue/p11-kit.html
+license="BSD-3-Clause"
+groups=(desktop)
+source=(https://github.com/p11-glue/p11-kit/releases/download/$version/p11-kit-$version.tar.xz)
+sha256=(f2cc09111e44bf3fea58f023180b33acea90aa82d042d6fbb623fbc5ba033bb7)
+md5=(308306e889850bff08fae74ae7897a21)
+depends=(glibc libtasn1 libffi)
+makedepends=(meson ninja)
+
+prepare() {
+  sed '20,$ d' -i trust/trust-extract-compat
+  cat >> trust/trust-extract-compat << "END"
+# Copy existing anchor modifications to /etc/ssl/local
+/usr/libexec/make-ca/copy-trust-modifications
+
+# Update trust stores
+/usr/sbin/make-ca -r
+END
+}
+build() {
+  mkdir p11-build
+  cd    p11-build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release \
+        -D trust_paths=/etc/pki/anchors
+  ninja
+}
+package() {
+  cd p11-build
+  DESTDIR="$PKG" ninja install
+  ln -sfv /usr/libexec/p11-kit/trust-extract-compat \
+          "$PKG"/usr/bin/update-ca-certificates
+  ln -sfv ./pkcs11/p11-kit-trust.so "$PKG"/usr/lib/libnssckbi.so
+}

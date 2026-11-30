@@ -1,0 +1,34 @@
+# BLFS 13.1 "Building Plasma" (kdecoration), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=kdecoration
+version=6.8.3
+release=1
+description="Plugin library for window decorations (title bars)"
+url=https://invent.kde.org/plasma/kdecoration
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kdecoration-$version.tar.xz)
+sha256=(77435cc9dda43ff14e6b99cfb08498ace7730f995fc4ab4c21d6be2d1a6c73a1)
+depends=(qtbase ki18n)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

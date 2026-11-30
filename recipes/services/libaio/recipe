@@ -1,0 +1,27 @@
+# BLFS 13.1: libaio (Linux asynchronous I/O; required by LVM2)
+name=libaio
+version=0.3.113
+release=1
+description="Linux-native asynchronous I/O access library"
+url=https://pagure.io/libaio
+license="LGPL-2.1-or-later"
+groups=(services)
+# ArcticOS: the book's pagure.org link is gone (404); the same file (same
+# MD5 as the book) from the BLFS mirror.
+source=(https://ftp.osuosl.org/pub/blfs/conglomeration/libaio/libaio-$version.tar.gz)
+sha256=(2c44d1c5fd0d43752287c9ae1eb9c023f04ef848ea8d4aafa46e9aedb678200b)
+md5=(7d5be185f20eeaae15e267419950aaf7)
+depends=(glibc)
+
+prepare() {
+  sed -i '/install.*libaio.a/s/^/#/' src/Makefile
+}
+build() {
+  make
+}
+check() {
+  make partcheck
+}
+package() {
+  make DESTDIR="$PKG" install
+}

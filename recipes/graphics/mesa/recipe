@@ -1,0 +1,74 @@
+# BLFS: Mesa (the open graphics drivers: OpenGL, Vulkan, VA-API; 64 + 32-bit)
+name=mesa
+version=26.3.1
+release=1
+description="Open-source OpenGL/Vulkan/VA-API drivers: radeonsi, RADV, virgl, llvmpipe (64 + 32-bit)"
+url=https://www.mesa3d.org
+license="MIT AND BSD-3-Clause AND SGI-B-2.0"
+groups=(graphics)
+source=(https://archive.mesa3d.org/mesa-$version.tar.xz
+        venus-protocol-1.1.3.tar.gz::https://gitlab.freedesktop.org/virgl/venus-protocol/-/archive/v1.1.3/venus-protocol-v1.1.3.tar.gz)
+sha256=(4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961
+        c5a362ca28e0a35042db1baeadaf9183500b216841e49d72714b80bae50b4445)
+depends=(glibc gcc libdrm libglvnd llvm wayland libX11 libxcb libXext libXfixes
+         libXrandr libXxf86vm libxshmfence libva vulkan-loader expat zlib zstd libelf systemd)
+makedepends=(meson ninja python mako pyyaml packaging glslang wayland-protocols
+             xorgproto vulkan-headers bison flex)
+
+# ArcticOS: drivers for the target PC (AMD RX 9060 XT: radeonsi + RADV) and the
+# test VM (virgl + Venus for virtio-gpu, llvmpipe/lavapipe as the software
+# fallback). video-codecs=all also turns on H.264/H.265 (the patented ones,
+# off by default upstream) for hardware video in browsers and players.
+# libdisplay-info is off until it arrives with KWin (B8).
+_opts=(--buildtype=release -D b_ndebug=true
+       -D platforms=x11,wayland
+       -D gallium-drivers=radeonsi,virgl,llvmpipe
+       -D vulkan-drivers=amd,virtio,swrast
+       -D vulkan-layers=device-select
+       -D glvnd=enabled -D glx=dri -D egl=enabled -D gbm=enabled
+       -D llvm=enabled -D shared-llvm=enabled
+       -D gallium-va=enabled -D video-codecs=all
+       -D zstd=enabled -D expat=enabled -D xmlconfig=enabled
+       -D display-info=disabled -D valgrind=disabled -D libunwind=disabled
+       -D lmsensors=disabled -D gallium-rusticl=false -D teflon=false
+       -D html-docs=disabled -D spirv-tools=disabled)
+prepare() {
+  # ArcticOS: Venus (the VM's Vulkan driver) needs venus-protocol, which meson
+  # would fetch with git; it's a pinned source instead (the version Mesa's
+  # subprojects/venus-protocol.wrap asks for)
+  grep -q '^directory = venus-protocol-1.1.3$' subprojects/venus-protocol.wrap
+  mkdir subprojects/venus-protocol-1.1.3
+  tar -xf "$SRCDIR"/venus-protocol-1.1.3.tar.gz -C subprojects/venus-protocol-1.1.3 --strip-components=1
+}
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}"
+  ninja -C build
+}
+check() { meson test -C build --print-errorlogs; }
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # 32-bit: the 32-bit LLVM is found through llvm-config32
+  cat > llvm32.ini << "EOF2"
+[binaries]
+llvm-config = '/usr/bin/llvm-config32'
+EOF2
+  meson setup build32 --prefix=/usr --cross-file=lib32 --cross-file=$PWD/llvm32.ini "${_opts[@]}"
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+  cp -v DESTDIR/usr/share/vulkan/icd.d/*.i686.json "$PKG"/usr/share/vulkan/icd.d/
+  # every driver must really be there, for both word sizes
+  for a in x86_64 i686; do
+    for icd in radeon lvp virtio; do
+      test -f "$PKG"/usr/share/vulkan/icd.d/${icd}_icd.$a.json
+    done
+  done
+  for d in lib lib32; do
+    test -e "$PKG"/usr/$d/libgallium-$version.so
+    test -e "$PKG"/usr/$d/dri/radeonsi_drv_video.so
+    test -e "$PKG"/usr/$d/dri/virtio_gpu_drv_video.so
+    test -e "$PKG"/usr/$d/libEGL_mesa.so.0
+    test -e "$PKG"/usr/$d/libGLX_mesa.so.0
+    test -e "$PKG"/usr/$d/libgbm.so.1
+  done
+}

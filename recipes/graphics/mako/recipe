@@ -1,0 +1,18 @@
+# BLFS: Mako (Python templates; Mesa generates code with it)
+name=mako
+version=1.4.3
+release=1
+description="Python template library (Mesa build tool)"
+url=https://www.makotemplates.org
+license=MIT
+groups=(graphics)
+source=(https://pypi.org/packages/source/M/Mako/mako-$version.tar.gz)
+sha256=(cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a)
+depends=(python markupsafe)
+makedepends=(setuptools wheel)
+
+build() { pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD; }
+package() {
+  pip3 install --no-index --find-links dist --no-deps --ignore-installed \
+               --root="$PKG" --no-warn-script-location Mako
+}

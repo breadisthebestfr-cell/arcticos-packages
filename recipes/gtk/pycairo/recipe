@@ -1,0 +1,25 @@
+# BLFS 13.1 (Python modules): PyCairo. breeze-gtk's build draws its theme
+# pictures with it.
+name=pycairo
+version=1.29.1
+release=1
+description="Python bindings for Cairo"
+url=https://github.com/pygobject/pycairo
+license="LGPL-2.1-only OR MPL-1.1"
+groups=(gtk)
+source=(https://github.com/pygobject/pycairo/releases/download/v$version/pycairo-$version.tar.gz)
+sha256=(4fbd26b4af24c9787d84cf5448e34eb8dca064b732479aaecd03109520eebd5f)
+md5=(fc7c3b4104e88df7dea34af4314b9d12)
+depends=(python cairo)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

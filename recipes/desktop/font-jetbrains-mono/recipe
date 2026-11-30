@@ -1,0 +1,17 @@
+# ArcticOS: JetBrains Mono, the terminal/code font of the ArcticOS design (docs/06)
+name=font-jetbrains-mono
+version=2.304
+release=1
+description="JetBrains Mono typeface"
+url=https://www.jetbrains.com/lp/mono/
+license="OFL-1.1"
+groups=(desktop)
+source=(https://github.com/JetBrains/JetBrainsMono/releases/download/v$version/JetBrainsMono-$version.zip)
+sha256=(6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf)
+depends=(fontconfig)
+
+package() {
+  install -vdm755 "$PKG"/usr/share/fonts/jetbrains-mono "$PKG"/usr/share/licenses/font-jetbrains-mono
+  install -vm644 fonts/ttf/*.ttf "$PKG"/usr/share/fonts/jetbrains-mono/
+  install -vm644 OFL.txt "$PKG"/usr/share/licenses/font-jetbrains-mono/
+}

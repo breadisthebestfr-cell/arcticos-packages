@@ -1,0 +1,24 @@
+# BLFS: mesa-demos (only glxinfo, glxgears and eglinfo: graphics test tools)
+name=mesa-demos
+version=9.0.0
+release=1
+description="OpenGL test tools: glxinfo, glxgears, eglinfo"
+url=https://www.mesa3d.org
+license=MIT
+groups=(graphics)
+source=(https://archive.mesa3d.org/demos/mesa-demos-$version.tar.xz)
+sha256=(3046a3d26a7b051af7ebdd257a5f23bfeb160cad6ed952329cdff1e9f1ed496b)
+depends=(glibc libglvnd libX11 libdrm mesa glu)
+makedepends=(meson ninja)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release \
+        -D egl=enabled -D gles1=disabled -D gles2=enabled -D glut=disabled \
+        -D osmesa=disabled -D libdrm=enabled -D x11=enabled -D vulkan=disabled -D wayland=disabled
+  # ArcticOS: as BLFS, only the useful tools (the full set is ~150 demo programs)
+  ninja -C build src/xdemos/glxinfo src/xdemos/glxgears src/egl/opengl/eglinfo
+}
+package() {
+  install -vDm755 -t "$PKG"/usr/bin build/src/xdemos/glxinfo build/src/xdemos/glxgears \
+                                     build/src/egl/opengl/eglinfo
+}

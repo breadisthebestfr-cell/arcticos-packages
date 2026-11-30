@@ -1,0 +1,22 @@
+# BLFS 13.1: sassc (command-line Sass compiler; breeze-gtk needs it to build)
+name=sassc
+version=3.6.2
+release=1
+description="Command line wrapper for LibSass"
+url=https://github.com/sass/sassc
+license="MIT"
+groups=(services)
+source=(https://github.com/sass/sassc/archive/$version/sassc-$version.tar.gz)
+sha256=(608dc9002b45a91d11ed59e352469ecc05e4f58fc1259fc9a9f5b8f0f8348a03)
+md5=(4c3b06ce2979f2a9f0a35093e501d8bb)
+depends=(libsass)
+makedepends=(autoconf automake libtool)
+
+build() {
+  autoreconf -fi
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

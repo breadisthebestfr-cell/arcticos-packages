@@ -1,0 +1,48 @@
+# BLFS 13.1 "Building Plasma" (xdg-desktop-portal-kde), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=xdg-desktop-portal-kde
+version=6.8.3
+release=1
+description="Plasma backend for desktop portals (file dialogs, screen sharing, screenshots)"
+url=https://invent.kde.org/plasma/xdg-desktop-portal-kde
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/xdg-desktop-portal-kde-$version.tar.xz)
+sha256=(d7d695716ea101a76dbfccc2b97c07058b9caaa7bbbf8ad96a3ba6fcee84a109)
+depends=(kwayland kpipewire kconfig kcoreaddons kcrash kglobalaccel kiconthemes kio kirigami knotifications kservice kstatusnotifieritem kwidgetsaddons kwindowsystem qtdeclarative qtwayland wayland plasma-wayland-protocols pipewire libxkbcommon xdg-desktop-portal)
+makedepends=(cmake extra-cmake-modules qttools wayland-protocols)
+
+# Needs xdg-desktop-portal (the portal service itself) at run time.
+# ArcticOS: no print portal. Its code needs Qt's CUPS support (qcups_p.h),
+# and ArcticOS has no CUPS (printing) yet. prepare() takes the print portal
+# out (sources, its line in kde.portal). When printing comes (CUPS, then
+# qtbase rebuilt with CUPS), drop prepare() and rebuild this package.
+
+prepare() {
+  sed -i '/^    print\.cpp$/d; /^    print\.h$/d' src/CMakeLists.txt
+  sed -i '/#include "print.h"/d; /m_print(new PrintPortal(this))/d' src/desktopportal.cpp
+  sed -i '/PrintPortal \*const m_print;/d' src/desktopportal.h
+  sed -i 's/org\.freedesktop\.impl\.portal\.Print;//' data/kde.portal
+  ! grep -rq 'print\.cpp\|m_print\|portal\.Print' src/CMakeLists.txt src/desktopportal.cpp src/desktopportal.h data/kde.portal
+}
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

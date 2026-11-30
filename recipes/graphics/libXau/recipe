@@ -1,0 +1,28 @@
+# BLFS: libXau (Xorg library, 64 + 32-bit)
+name=libXau
+version=1.0.12
+release=1
+description="X authorization library (64 + 32-bit)"
+url=https://www.x.org
+license="MIT"
+groups=(graphics)
+source=(https://www.x.org/releases/individual/lib/libXau-$version.tar.xz)
+sha256=(74d0e4dfa3d39ad8939e99bda37f5967aba528211076828464d2777d477fc0fb)
+depends=(glibc xorgproto)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # 32-bit: only the libraries go into the package
+  make distclean
+  CC="gcc -m32" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu \
+              --disable-static
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

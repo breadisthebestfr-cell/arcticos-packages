@@ -1,0 +1,29 @@
+# BLFS 13.1: LVM2 (logical volumes and the device-mapper library; needed by
+# cryptsetup for encrypted disks and by UDisks)
+name=lvm2
+version=2.03.42
+release=1
+description="Logical Volume Manager and device-mapper tools"
+url=https://sourceware.org/lvm2/
+license="GPL-2.0-only AND LGPL-2.1-only"
+groups=(services)
+source=(https://sourceware.org/ftp/lvm2/LVM2.$version.tgz)
+sha256=(352703ef5b72ebb22d4f250284a29b89fe64d4049c6bf64c693f9af486c8081e)
+md5=(1cfc17fcbdc5103492b4504c5ddaa274)
+depends=(glibc libaio systemd readline util-linux)
+
+build() {
+  PATH+=:/usr/sbin                \
+  ./configure --prefix=/usr       \
+              --enable-cmdlib     \
+              --enable-pkgconfig  \
+              --enable-udev_sync
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  make DESTDIR="$PKG" install_systemd_units
+  # the book's "Configuring LVM2": no obsolete /var/lock (deadlocks at boot)
+  sed -e '/locking_dir =/{s/#//;s/var/run/}' \
+      -i "$PKG"/etc/lvm/lvm.conf
+}

@@ -1,0 +1,92 @@
+# ArcticOS (Look track round 2, L6): the boot menu as a GRUB theme.
+# Approved design: canvas board "Boot menu (GRUB theme)"
+# (docs/designs/project/Boot-Menu.dc.html; docs/06-aesthetics.md "Boot menu").
+# Not part of any upstream package.
+# - make-theme.py draws the pictures as SVG (the blurred Rainier photo, the
+#   logo + name, the frosted card in 9 parts, the Deep Ice selection, the
+#   countdown bar, the entry icons, the key hints) and writes theme.txt;
+#   rsvg-convert turns the SVGs into PNGs here (ffmpeg cuts the 9 parts)
+# - GRUB's own font files (.pf2) are made from Inter (the static weights in
+#   Inter's release archive) and JetBrains Mono with grub-mkfont
+# - installed in /usr/share/grub/themes/arcticos; the boot menus load it
+#   (build.sh's VM image and live ISO; the installer's /etc/default/grub)
+# GRUB can't do everything the design shows: no second line under an entry
+# (e.g. the kernel version), and no separate icon for the chosen entry (the
+# icons sit on a small white tile instead).
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-grub-theme
+version=1
+release=2
+description="ArcticOS boot menu theme (GRUB)"
+license="GPL-3.0-or-later AND OFL-1.1 AND CC-BY-SA-4.0"
+groups=(boot)
+source=(https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+        make-theme.py)
+sha256=(9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e
+        SKIP)
+makedepends=(grub librsvg ffmpeg font-outfit font-inter font-jetbrains-mono arcticos-branding python)
+depends=(grub)
+
+package() {
+  local d=$PKG/usr/share/grub/themes/arcticos f src png w h out
+  local photo=/usr/share/wallpapers/ArcticOS-Rainier/contents/images/3840x2560.jpg
+  install -d "$d"/icons
+  install -Dm644 LICENSE.txt "$PKG"/usr/share/licenses/arcticos-grub-theme/Inter-LICENSE.txt
+  # GRUB fonts: <file> <size px> <family name> <source font>. The family
+  # name is given: Inter's static files all call themselves "Inter
+  # Regular", so GRUB couldn't tell Medium from SemiBold otherwise.
+  local fam
+  while read -r f size fam src; do
+    grub-mkfont -s "$size" -n "${fam//_/ }" -o "$d/$f.pf2" "$src"
+  done << EOF
+inter-medium-22   22 Inter_Medium   extras/ttf/Inter-Medium.ttf
+inter-semibold-22 22 Inter_SemiBold extras/ttf/Inter-SemiBold.ttf
+inter-semibold-17 17 Inter_SemiBold extras/ttf/Inter-SemiBold.ttf
+inter-regular-17  17 Inter          extras/ttf/Inter-Regular.ttf
+mono-regular-16   16 JetBrains_Mono /usr/share/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf
+EOF
+  # theme.txt names fonts by the name inside the .pf2 file (its NAME part)
+  python3 - "$d" > "$SRCDIR"/fonts.txt << 'PY'
+import struct, sys
+def name(p):
+    b = open(p, "rb").read()
+    i = 0
+    while i < len(b):
+        tag, n = b[i:i + 4], struct.unpack(">I", b[i + 4:i + 8])[0]
+        if tag == b"NAME":
+            return b[i + 8:i + 8 + n].rstrip(b"\0").decode()
+        i += 8 + n
+    raise SystemExit(f"{p}: no font name")
+d = sys.argv[1]
+for key, f in [("item", "inter-medium-22"), ("selected", "inter-semibold-22"), ("count", "inter-semibold-17"),
+               ("small", "inter-regular-17"), ("mono", "mono-regular-16")]:
+    print(f"{key}={name(f'{d}/{f}.pf2')}")
+PY
+  cat "$SRCDIR"/fonts.txt
+  # five fonts, five different names
+  [[ $(cut -d= -f2 "$SRCDIR"/fonts.txt | sort -u | wc -l) == 5 ]] || { echo "two GRUB fonts share a name"; return 1; }
+  python3 "$SRCDIR"/make-theme.py "$SRCDIR"/theme "$photo" "$SRCDIR"/fonts.txt
+  cd "$SRCDIR"/theme
+  while read -r src png w h; do
+    # (the whole 9-part drawings stay here, only their parts are installed)
+    [[ $png == full-* ]] && out=$png || out=$d/$png
+    rsvg-convert -w "$w" -h "$h" -o "$out" "$src"
+  done < render.txt
+  local x y
+  while read -r src png w h x y; do
+    ffmpeg -v error -nostdin -i "$src" -vf "crop=$w:$h:$x:$y" -pix_fmt rgba -y "$d/$png"
+  done < crop.txt
+  install -m644 theme.txt "$d"/
+  # every picture theme.txt names is there
+  local p
+  for p in $(grep -o '"[a-z_]*\(\*\)\?\.png"' "$d"/theme.txt | tr -d '"'); do
+    if [[ $p == *'*'* ]]; then
+      # (parts 0 px wide or tall are left out; GRUB allows that)
+      [[ -s $d/${p/\*/c} && -s $d/${p/\*/w} ]] || { echo "missing parts of $p"; return 1; }
+    else
+      [[ -s $d/$p ]] || { echo "missing $p"; return 1; }
+    fi
+  done
+  [[ $(fc-list : family) == *Outfit* && $(fc-list : family) == *Inter* ]] || { echo "Outfit/Inter missing"; return 1; }
+}

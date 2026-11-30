@@ -1,0 +1,67 @@
+# BLFS: LLVM (compiler toolkit; Mesa's radeonsi and llvmpipe drivers use it
+# to compile shaders). 64 + 32-bit. Only LLVM itself for now: Clang and lld
+# come with Firefox (B9) and can be built against this LLVM.
+name=llvm
+version=23.1.6
+release=1
+description="LLVM compiler infrastructure: libLLVM, tools (64 + 32-bit)"
+url=https://llvm.org
+license="Apache-2.0 WITH LLVM-exception"
+groups=(graphics)
+source=(https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/llvm-project-$version.src.tar.xz)
+sha256=(d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da)
+depends=(glibc gcc libffi zlib zstd ncurses)
+makedepends=(cmake ninja python)
+
+# ArcticOS: only the x86 (CPU, for llvmpipe) and AMDGPU (radeonsi, RADV's
+# LLVM fallback) targets; no tests/examples/benchmarks. Links are limited to
+# 2 at once: each LLVM link can take several GB of RAM.
+_opts=(-G Ninja -W no-dev
+       -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release
+       -D CMAKE_SKIP_INSTALL_RPATH=ON
+       -D LLVM_TARGETS_TO_BUILD="X86;AMDGPU"
+       -D LLVM_BUILD_LLVM_DYLIB=ON -D LLVM_LINK_LLVM_DYLIB=ON
+       -D LLVM_ENABLE_FFI=ON -D LLVM_ENABLE_RTTI=ON
+       -D LLVM_ENABLE_ZLIB=FORCE_ON -D LLVM_ENABLE_ZSTD=FORCE_ON
+       -D LLVM_ENABLE_LIBXML2=OFF -D LLVM_ENABLE_LIBEDIT=OFF -D LLVM_ENABLE_LIBPFM=OFF
+       -D LLVM_INCLUDE_TESTS=OFF -D LLVM_INCLUDE_BENCHMARKS=OFF
+       -D LLVM_INCLUDE_EXAMPLES=OFF -D LLVM_INCLUDE_DOCS=OFF
+       -D LLVM_BINUTILS_INCDIR=/usr/include
+       -D LLVM_PARALLEL_LINK_JOBS=2)
+build() {
+  cmake -S llvm -B build "${_opts[@]}" \
+        -D LLVM_HOST_TRIPLE=x86_64-pc-linux-gnu -D LLVM_INSTALL_UTILS=ON
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # 32-bit: the libraries, plus llvm-config32 so 32-bit Mesa finds them
+  # (the same layout Arch's lib32-llvm uses)
+  CC="gcc -m32" CXX="g++ -m32" PKG_CONFIG=i686-pc-linux-gnu-pkg-config \
+  cmake -S llvm -B build32 "${_opts[@]}" \
+        -D LLVM_LIBDIR_SUFFIX=32 -D LLVM_TARGET_ARCH=i686 \
+        -D LLVM_HOST_TRIPLE=i686-pc-linux-gnu -D LLVM_DEFAULT_TARGET_TRIPLE=i686-pc-linux-gnu \
+        -D LLVM_BUILD_TOOLS=OFF -D LLVM_BUILD_UTILS=OFF
+  ninja -C build32
+  ninja -C build32 llvm-config
+  DESTDIR=$PWD/DESTDIR32 ninja -C build32 install
+  cp -Rv DESTDIR32/usr/lib32/* "$PKG"/usr/lib32
+  install -vm755 build32/bin/llvm-config "$PKG"/usr/bin/llvm-config32
+  # llvm-config.h differs between 32 and 64-bit: keep both, pick by word size
+  local cfg="$PKG"/usr/include/llvm/Config
+  mv -v "$cfg"/llvm-config.h "$cfg"/llvm-config-64.h
+  install -vm644 DESTDIR32/usr/include/llvm/Config/llvm-config.h "$cfg"/llvm-config-32.h
+  cat > "$cfg"/llvm-config.h << "EOF2"
+/* ArcticOS: 64 + 32-bit LLVM share these headers */
+#include <bits/wordsize.h>
+#if __WORDSIZE == 64
+#include "llvm-config-64.h"
+#else
+#include "llvm-config-32.h"
+#endif
+EOF2
+  # the two builds' other generated headers must match, or 32-bit code
+  # would be compiled against the wrong ones
+  diff -r -x llvm-config.h -x llvm-config-64.h -x llvm-config-32.h \
+       "$cfg" DESTDIR32/usr/include/llvm/Config
+}

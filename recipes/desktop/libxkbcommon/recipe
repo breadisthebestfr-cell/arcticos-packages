@@ -1,0 +1,41 @@
+# BLFS 13.1: libxkbcommon (turns key presses into characters for Qt and KWin)
+name=libxkbcommon
+version=1.13.2
+release=2
+description="Keyboard keymap handling library (64 + 32-bit)"
+url=https://xkbcommon.org
+license="MIT"
+groups=(desktop)
+source=(https://github.com/lfs-book/libxkbcommon/archive/v$version/libxkbcommon-$version.tar.gz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/libxkbcommon-$version-upstream_fix-1.patch)
+sha256=(e5d5eff0ea09d82c44a96aec75c719b6969fdc602da82e6b1c9aa74cac5fd488
+        d978cac5875fed73b7223866a1138718afeba58c1390a412affdcf2cd7744a34)
+md5=(07f838f575d62c267cfc53eaf5ee739b -)
+depends=(glibc xkeyboard-config libxcb libxml2 wayland)
+makedepends=(meson ninja bison wayland-protocols)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/libxkbcommon-$version-upstream_fix-1.patch
+}
+build() {
+  mkdir build
+  cd    build
+  meson setup ..             \
+        --prefix=/usr        \
+        --buildtype=release  \
+        -D enable-docs=false
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  # ArcticOS (B11): 32-bit libxkbcommon + libxkbcommon-x11 for Steam (no
+  # keyboard registry: it would need a 32-bit libxml2; no Wayland part, no tools)
+  cd ..
+  meson setup build32 --prefix=/usr --buildtype=release --cross-file=lib32 \
+        -D enable-docs=false -D enable-xkbregistry=false \
+        -D enable-wayland=false -D enable-tools=false
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

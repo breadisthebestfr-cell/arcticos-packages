@@ -1,0 +1,29 @@
+# BLFS 13.1: kColorPicker (color picker button; needed by kImageAnnotator,
+# which Gwenview uses for drawing on pictures)
+name=kcolorpicker
+version=0.3.1
+release=1
+description="Qt color picker widget"
+url=https://github.com/ksnip/kColorPicker
+license="LGPL-3.0-or-later"
+groups=(apps)
+source=(kColorPicker-$version.tar.gz::https://github.com/ksnip/kColorPicker/archive/v$version/kColorPicker-$version.tar.gz)
+sha256=(e78c785ec4a8a22a48a91835c97601f5704b5076b154415353b0d2697dc0b4f7)
+md5=(1efc91252446af0d7e5c467ea7d517e7)
+depends=(qtbase)
+makedepends=(cmake)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D BUILD_SHARED_LIBS=ON      \
+        -D BUILD_WITH_QT6=ON         \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

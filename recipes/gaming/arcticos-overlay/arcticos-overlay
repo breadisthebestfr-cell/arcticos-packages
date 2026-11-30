@@ -1,0 +1,93 @@
+#!/bin/bash
+# ArcticOS: the game overlay's switch (MangoHud, set up the ArcticOS way).
+#   arcticos-overlay                 show the settings
+#   arcticos-overlay on | off        games start with the overlay showing / hidden
+#   arcticos-overlay theme frost | night
+#   arcticos-overlay gamemode on | off
+#   arcticos-overlay prepare         (re)write the user's MangoHud files
+# Settings: ~/.config/arcticos/overlay.conf. From them it writes
+# ~/.config/MangoHud/MangoHud.conf and presets.conf; MangoHud notices the
+# change and redraws in the new look straight away, even during a game.
+# The GameMode setting counts from the next start of Steam.
+# In game: Shift+F12 cycles Full -> Slim -> FPS only -> Off.
+set -euo pipefail
+SHARE=/usr/share/arcticos/overlay
+FONT=/usr/share/fonts/jetbrains-mono/JetBrainsMono-Medium.ttf
+CONF_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
+DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+SETTINGS=$CONF_HOME/arcticos/overlay.conf
+MH=$CONF_HOME/MangoHud
+MARK="# Made by arcticos-overlay"
+
+die() { echo "arcticos-overlay: $*" >&2; exit 1; }
+
+get() {  # get <key>: the user's setting, else the default
+  local v=""
+  [[ -r $SETTINGS ]] && v=$(sed -n "s/^$1=//p" "$SETTINGS" | tail -n 1)
+  [[ -n $v ]] || v=$(sed -n "s/^$1=//p" "$SHARE/defaults.conf" | tail -n 1)
+  echo "$v"
+}
+
+set_key() {  # set_key <key> <value>
+  mkdir -p "${SETTINGS%/*}"
+  [[ -f $SETTINGS ]] || cp "$SHARE/defaults.conf" "$SETTINGS"
+  if grep -q "^$1=" "$SETTINGS"; then
+    sed -i "s/^$1=.*/$1=$2/" "$SETTINGS"
+  else
+    echo "$1=$2" >> "$SETTINGS"
+  fi
+}
+
+# Write a file only when its content changes, in place (MangoHud watches the
+# file itself: an unchanged file isn't touched, so no needless reload).
+put() {  # put <file> < content
+  local new
+  new=$(cat)
+  if [[ ! -f $1 ]] || [[ "$(cat "$1")" != "$new" ]]; then
+    printf '%s\n' "$new" > "$1"
+  fi
+}
+
+prepare() {
+  local theme overlay presets font
+  theme=$(get theme) overlay=$(get overlay)
+  [[ $theme == frost || $theme == night ]] || theme=frost
+  mkdir -p "$MH" "$DATA_HOME/arcticos/overlay"
+  # The font goes into the home folder: Steam's game containers don't see
+  # /usr/share/fonts, but they do see the home folder
+  font=$DATA_HOME/arcticos/overlay/${FONT##*/}
+  cmp -s "$FONT" "$font" || cp "$FONT" "$font"
+  # Someone's own MangoHud.conf is kept once, before the first replacement
+  if [[ -f $MH/MangoHud.conf ]] && ! grep -q "^$MARK" "$MH/MangoHud.conf" \
+     && [[ ! -e $MH/MangoHud.conf.before-arcticos ]]; then
+    cp "$MH/MangoHud.conf" "$MH/MangoHud.conf.before-arcticos"
+  fi
+  if [[ $overlay == off ]]; then presets=0,1,2,3; else presets=1,2,3,0; fi
+  put "$MH/presets.conf" < "$SHARE/presets.conf"
+  {
+    echo "$MARK (theme $theme, overlay $overlay): edits here are replaced."
+    echo "# Change the settings with: arcticos-overlay on|off, theme frost|night"
+    echo "preset=$presets"
+    echo "font_file=$font"
+    cat "$SHARE/common.conf" "$SHARE/$theme.conf"
+  } | put "$MH/MangoHud.conf"
+}
+
+show() {
+  echo "overlay:  $(get overlay)   (games start with it showing; Shift+F12 cycles Full, Slim, FPS only, Off)"
+  echo "theme:    $(get theme)"
+  echo "gamemode: $(get gamemode)"
+}
+
+case "${1:-}" in
+  "")        show ;;
+  on|off)    set_key overlay "$1"; prepare; show ;;
+  theme)     [[ ${2:-} == frost || ${2:-} == night ]] || die "theme is frost or night"
+             set_key theme "$2"; prepare; show ;;
+  gamemode)  [[ ${2:-} == on || ${2:-} == off ]] || die "gamemode is on or off"
+             set_key gamemode "$2"; prepare; show
+             echo "(GameMode: counts from the next start of Steam)" ;;
+  prepare)   prepare ;;
+  -h|--help|help) sed -n '2,13s/^# \{0,1\}//p' "$0" ;;
+  *)         die "unknown command '$1' (try: arcticos-overlay help)" ;;
+esac

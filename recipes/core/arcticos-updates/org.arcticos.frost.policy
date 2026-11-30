@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- ArcticOS (arcticos-updates): the update notifier's buttons run
+     /usr/libexec/arcticos/frost-apply as root. An administrator's password
+     every time (auth_admin, not auth_admin_keep: owner, 2026-11-30); only for
+     someone sitting at the PC (no remote or background sessions). -->
+<policyconfig>
+  <vendor>ArcticOS</vendor>
+  <action id="org.arcticos.frost.update">
+    <description>Install, schedule or undo ArcticOS updates</description>
+    <message>Installing updates changes the system. Enter your password to continue.</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arcticos/frost-apply</annotate>
+  </action>
+</policyconfig>

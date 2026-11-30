@@ -1,0 +1,29 @@
+# BLFS 13.1: Pango (text layout for GTK programs)
+name=pango
+version=1.58.2
+release=1
+description="Text layout and drawing library (for GTK programs)"
+url=https://www.gtk.org
+license="LGPL-2.0-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/pango/${version%.*}/pango-$version.tar.xz)
+sha256=(342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a)
+md5=(7b5640fd9adfa24554a88b2b9a6cd3f3)
+depends=(glibc fontconfig freetype fribidi glib harfbuzz cairo libXft libXrender libX11)
+makedepends=(meson ninja)
+
+# ArcticOS: -D introspection=disabled (ArcticOS has no GObject introspection).
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr            \
+              --buildtype=release      \
+              --wrap-mode=nofallback   \
+              -D introspection=disabled \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

@@ -1,0 +1,19 @@
+# MLFS 13.1, 5.4 Linux API Headers (installed in B1, packaged here)
+name=linux-api-headers
+version=7.1.8
+release=1
+description="Linux kernel headers for userspace (used by glibc and compilers)"
+url=https://www.kernel.org/
+license=GPL-2.0-only
+groups=(base)
+source=(https://www.kernel.org/pub/linux/kernel/v7.x/linux-$version.tar.xz)
+sha256=(ff01dcb449279d5b4cfccdb01fee639cf5ff1803f1749a77844dd33915422c49)
+
+build() {
+  make mrproper
+  make headers
+  find usr/include -type f ! -name '*.h' -delete
+}
+package() {
+  cp -r usr/include "$PKG"/usr
+}

@@ -1,0 +1,49 @@
+# MLFS 13.1, 8.75 Vim
+name=vim
+version=9.2.1025
+release=1
+description="Vim text editor"
+license="Vim"
+groups=(base)
+source=(https://github.com/vim/vim/archive/v$version/vim-$version.tar.gz)
+sha256=(cb0dbf701f8550bb54940304fa4d8b875e078db84967e5b36a0eb7ebe8a6d0cc)
+depends=(glibc ncurses acl)
+
+prepare() { echo '#define SYS_VIMRC_FILE "/etc/vimrc"' >> src/feature.h; }
+build() {
+  # ArcticOS: vim's top-level configure stub reads $SRCDIR (its own source dir),
+  # which frost sets to the downloads folder, so unset it here.
+  env -u SRCDIR ./configure --prefix=/usr
+  make
+}
+check() {
+  chown -R tester .
+  sed '/test_plugin_glvs/d' -i src/testdir/Make_all.mak
+  su tester -c "TERM=xterm-256color LANG=en_US.UTF-8 make -j1 test"
+}
+package() {
+  make DESTDIR="$PKG" install
+  ln -sfv vim "$PKG"/usr/bin/vi
+  for L in  "$PKG"/usr/share/man/{,*/}man1/vim.1; do
+      ln -sfv vim.1 $(dirname $L)/vi.1
+  done
+  ln -sfnv ../vim/vim92/doc "$PKG"/usr/share/doc/vim-$version
+  mkdir -p "$PKG"/etc
+  cat > "$PKG"/etc/vimrc << "EOF2"
+" Begin /etc/vimrc
+
+" Ensure defaults are set before customizing settings, not after
+source $VIMRUNTIME/defaults.vim
+let skip_defaults_vim=1
+
+set nocompatible
+set backspace=2
+set mouse=
+syntax on
+if (&term == "xterm") || (&term == "putty")
+  set background=dark
+endif
+
+" End /etc/vimrc
+EOF2
+}

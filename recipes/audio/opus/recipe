@@ -1,0 +1,26 @@
+# BLFS: Opus (voice/music codec: Discord, browsers, Bluetooth; 64 + 32-bit)
+name=opus
+version=1.6.1
+release=1
+description="Opus audio codec (64 + 32-bit)"
+url=https://opus-codec.org
+license="BSD-3-Clause"
+groups=(audio)
+source=(https://downloads.xiph.org/releases/opus/opus-$version.tar.gz)
+sha256=(6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1)
+depends=(glibc)
+makedepends=(meson ninja)
+
+_opts=(--buildtype=release -D docs=disabled -D extra-programs=disabled)
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}" -D tests=enabled
+  ninja -C build
+}
+check() { meson test -C build; }
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  meson setup build32 --prefix=/usr --cross-file=lib32 "${_opts[@]}" -D tests=disabled
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

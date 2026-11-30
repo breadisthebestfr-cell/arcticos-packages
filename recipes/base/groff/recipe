@@ -1,0 +1,18 @@
+# MLFS 13.1, 8.65 Groff
+name=groff
+version=1.24.1
+release=1
+description="GNU troff text formatter (for man pages)"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/groff/groff-$version.tar.gz)
+sha256=(74e2819795b6aff431aeac983d63a9c8968eeaba2a2eba7df8ba4c7b41e7cfd8)
+depends=(glibc perl)
+
+build() {
+  # ArcticOS: A4 paper (Europe) instead of the book's <paper_size> placeholder
+  PAGE=A4 ./configure --prefix=/usr
+  make -j1
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

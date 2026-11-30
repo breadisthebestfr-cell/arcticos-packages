@@ -1,0 +1,22 @@
+# BLFS 13.1: libXfont2 (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libXfont2
+version=2.0.9
+release=1
+description="X font rasterisation library (for Xwayland)"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libXfont2-$version.tar.xz)
+sha256=(f042a370666815e7b941e9b7019024755bd1c6c2954afbfa515af378251799e2)
+md5=(134b3f673f6ecd3e67c0e892dd1a89e8)
+depends=(glibc libfontenc freetype zlib)
+makedepends=(xtrans)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libXfont2-$version --disable-devel-docs
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

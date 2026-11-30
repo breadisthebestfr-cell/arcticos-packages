@@ -1,0 +1,32 @@
+# BLFS 13.1: libical (calendar data; KDE's calendar framework uses it)
+name=libical
+version=4.0.5
+release=1
+description="iCalendar protocols and data formats library"
+url=https://libical.github.io/libical/
+license="LGPL-2.1-only OR MPL-2.0"
+groups=(desktop)
+source=(https://github.com/libical/libical/releases/download/v$version/libical-$version.tar.gz)
+sha256=(cc09a3ac41d60e6144e644bd3fcf97d47106d659c4a0b8965102581401e67c9c)
+md5=(9896781cc82bad3b9a2c6c1ee8177347)
+depends=(glibc gcc icu glib libxml2)
+makedepends=(cmake)
+
+# ArcticOS: no Vala/introspection bindings (not installed yet)
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr  \
+        -D CMAKE_BUILD_TYPE=Release   \
+        -D LIBICAL_STATIC=NO          \
+        -D LIBICAL_BUILD_DOCS=false   \
+        -D LIBICAL_GLIB_VAPI=false    \
+        -D LIBICAL_JAVA_BINDINGS=OFF  \
+        -D LIBICAL_GOBJECT_INTROSPECTION=false \
+        ..
+  make -j1
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

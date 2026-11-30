@@ -1,0 +1,76 @@
+# Calamares 3.4.3 (not in BLFS 13.1): the installer on the live ISO, with
+# ArcticOS's settings and look (the arcticos/ folder next to this recipe).
+# The project moved from GitHub to Codeberg in 2025; the tarball is signed
+# by its maintainer, Adriaan de Groot (key 00AC D15E 25A7 9FEE 028B 0EE5
+# 7FEA 3DA6 169C 77D6, as published on his Codeberg account); the
+# signature was checked before pinning the SHA-256 below.
+# On an installed system it isn't needed any more: the installer removes
+# itself (and yaml-cpp) from the new system as its last step.
+name=calamares
+# Release 2 (B11): the new user also gets the gamemode group.
+version=3.4.3
+release=2
+description="The ArcticOS installer (Calamares)"
+url=https://calamares.codeberg.page/
+license="GPL-3.0-or-later"
+groups=(installer)
+source=(https://codeberg.org/Calamares/calamares/releases/download/v$version/calamares-$version.tar.gz
+        arcticos::arcticos
+        arcticos-logo.svg::../../../branding/logo/final/arcticos-logo.svg
+        arcticos-installer
+        arcticos-installer-finish
+        arcticos-installer-bootfiles)
+sha256=(144cbbf6bdcebfb21685950db4f0777218519df095f62f4aa392f28348110d18 SKIP SKIP SKIP SKIP SKIP)
+depends=(qtbase qtdeclarative qtsvg yaml-cpp kpmcore kcoreaddons kcrash polkit-qt-1
+         python libxcrypt icu rsync btrfs-progs dosfstools grub efibootmgr sudo)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# ArcticOS: Python modules through the bundled pybind11 (upstream's default,
+# no Boost.Python needed); no password-quality library (libpwquality: the
+# length rule in users.conf is enough); upstream's example settings aren't
+# installed (ArcticOS's own are, in /usr/share/calamares).
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBDIR=lib         \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D WITH_QT6=ON                      \
+        -D WITH_PYTHON=ON                   \
+        -D WITH_PYBIND11=ON                 \
+        -D INSTALL_CONFIG=OFF               \
+        -D INSTALL_POLKIT=ON                \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_SCHEMA_TESTING=OFF         \
+        -D CMAKE_DISABLE_FIND_PACKAGE_LibPWQuality=ON \
+        -D SKIP_MODULES="dummycpp dummyprocess dummypython initcpio initcpiocfg mkinitfs openrcdmcryptcfg services-openrc zfs zfshostid luksbootkeyfile luksopenswaphookcfg dracutlukscfg tracking netinstall packages plymouthcfg" \
+        -W no-dev ..
+  make
+}
+package() {
+  ( cd build && make DESTDIR="$PKG" install )
+  local a="$SRCDIR/arcticos" d="$PKG"/usr/share/calamares
+  install -Dm644 "$a"/settings.conf "$d"/settings.conf
+  install -d "$d"/modules "$d"/branding/arcticos
+  install -m644 "$a"/modules/*.conf "$d"/modules/
+  install -m644 "$a"/branding/arcticos/* "$d"/branding/arcticos/
+  install -m644 "$SRCDIR"/arcticos-logo.svg "$d"/branding/arcticos/logo.svg
+  # the languages the locale page offers: the ones glibc has ready on
+  # ArcticOS (there is no locale-gen to make others)
+  localedef --list-archive | grep -E '^[a-z]+_[A-Z]+\.utf8$' | sort \
+    | sed 's/\.utf8$/.UTF-8 UTF-8/' > "$d"/locale.gen
+  [[ -s "$d"/locale.gen ]]
+  # starting it: a launcher that runs Calamares as root (the live user may
+  # use sudo without a password), and its menu entry / desktop icon
+  install -Dm755 "$SRCDIR"/arcticos-installer        "$PKG"/usr/bin/arcticos-installer
+  install -Dm755 "$SRCDIR"/arcticos-installer-finish "$PKG"/usr/libexec/arcticos/installer-finish
+  install -Dm755 "$SRCDIR"/arcticos-installer-bootfiles "$PKG"/usr/libexec/arcticos/installer-bootfiles
+  sed -i -e 's|^Exec=.*|Exec=arcticos-installer|' -e 's|^TryExec=.*|TryExec=arcticos-installer|' \
+         -e 's|^Name=.*|Name=Install ArcticOS|' -e 's|^Icon=.*|Icon=system-software-install|' \
+         -e '/^Name\[/d' -e '/^Icon\[/d' "$PKG"/usr/share/applications/calamares.desktop
+  grep -q '^Exec=arcticos-installer$' "$PKG"/usr/share/applications/calamares.desktop
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

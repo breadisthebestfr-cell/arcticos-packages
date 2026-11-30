@@ -1,0 +1,35 @@
+# BLFS 13.1: gstreamer (GStreamer's core media framework). ArcticOS uses
+# FFmpeg for its own media; GStreamer is here because xdg-desktop-portal
+# checks notification sounds with gst-plugins-base.
+name=gstreamer
+version=1.28.6
+release=1
+description="GStreamer streaming media framework (core)"
+url=https://gstreamer.freedesktop.org/
+license="LGPL-2.1-or-later"
+groups=(media)
+source=(https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-$version.tar.xz)
+sha256=(62b6b9f0ad3147a6dd6420ac64a91180b14e990695bddd353b96041611d052ca)
+md5=(3d16d7912727ea85ab90b9e5f3bc6e8a)
+depends=(glib)
+makedepends=(meson ninja python)
+
+# ArcticOS: no GObject introspection, no docs or examples, no tests
+# (so the build doesn't depend on what else happens to be installed).
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                   \
+        --prefix=/usr              \
+        --buildtype=release        \
+        -D gst_debug=false         \
+        -D introspection=disabled  \
+        -D examples=disabled       \
+        -D tests=disabled          \
+        -D doc=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

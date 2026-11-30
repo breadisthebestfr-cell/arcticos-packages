@@ -1,0 +1,32 @@
+# BLFS 13.1: Xwayland (runs older X11 programs and most games inside the
+# Wayland desktop)
+name=xwayland
+version=24.1.13
+release=1
+description="X server that runs on Wayland"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/xserver/xwayland-$version.tar.xz)
+sha256=(173aea3d6f79609164c04528e1c8e4c9b60fcd59391c3c9dad4667297d727fb6)
+md5=(f84a91c4d3aee2b18b1864fe2bbe78c3)
+depends=(glibc libxcvt pixman libXfont2 libxkbfile libxshmfence libXau libXdmcp
+         libdrm mesa libepoxy wayland xkbcomp xkeyboard-config)
+makedepends=(meson ninja xorgproto xtrans wayland-protocols font-util)
+
+# ArcticOS: no libtirpc (only for the old "secure RPC" X login method)
+build() {
+  sed -i '/install_man/,$d' meson.build
+  mkdir build
+  cd    build
+  meson setup ..                \
+        --prefix=/usr           \
+        --buildtype=release     \
+        -D secure-rpc=false     \
+        -D xkb_output_dir=/var/lib/xkb
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

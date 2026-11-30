@@ -1,0 +1,14 @@
+# ArcticOS (arcticos-updates): look for updates (frost check). It only
+# downloads the signed package list (a few hundred kB) and writes
+# /var/lib/frost/updates.json for the update notifier; it never installs
+# anything. Skipped while an update is being installed.
+[Unit]
+Description=Look for ArcticOS updates
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -n -E 0 /run/frost-apply.lock /usr/bin/frost check
+Nice=10
+IOSchedulingClass=idle

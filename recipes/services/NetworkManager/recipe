@@ -1,0 +1,95 @@
+# BLFS 13.1: NetworkManager (wired, Wi-Fi and VPN connections; Plasma's
+# network applet talks to it). Replaces the systemd-networkd stopgap from B5.
+name=NetworkManager
+version=1.58.1
+release=1
+description="Network connection manager"
+url=https://networkmanager.dev
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(services)
+source=(https://gitlab.freedesktop.org/NetworkManager/NetworkManager/-/releases/$version/downloads/NetworkManager-$version.tar.xz)
+sha256=(262864cfd198123d3e5dbe91937441b97ee9059d6d712e1a5bfbb1c54668d14d)
+md5=(7b06b1dd7b56adffc1dbbf3d04bedf8e)
+depends=(glib dbus systemd polkit libndp curl libpsl nss newt libnl
+         wpa_supplicant iptables bluez readline util-linux)
+makedepends=(meson ninja python jinja2)
+
+prepare() {
+  { grep -rl '^#!.*python$' . || true; } | xargs -r sed -i '1s/python/&3/'
+}
+# The book's switches. ArcticOS: no GObject introspection (-D introspection=
+# false), which ArcticOS doesn't have; without it NetworkManager can't make
+# its man pages (-D man=false), so the pregenerated ones are installed below,
+# as the book does without -D docs=true.
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                    \
+        --prefix=/usr               \
+        --buildtype=release         \
+        -D libaudit=no              \
+        -D nmtui=true               \
+        -D ovs=false                \
+        -D ppp=false                \
+        -D nbft=false               \
+        -D selinux=false            \
+        -D qt=false                 \
+        -D session_tracking=systemd \
+        -D nm_cloud_setup=false     \
+        -D clat=false               \
+        -D modem_manager=false      \
+        -D introspection=false      \
+        -D man=false
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  rm -rf "$PKG"/usr/share/doc/NetworkManager-$version
+  if [[ -d "$PKG"/usr/share/doc/NetworkManager ]]; then
+    mv -v "$PKG"/usr/share/doc/NetworkManager{,-$version}
+  fi
+  # pregenerated manual pages (the book: when -D docs=true isn't used)
+  for file in $(echo ../man/*.[1578]); do
+    section=${file##*.}
+    install -vdm 755 "$PKG"/usr/share/man/man$section
+    install -vm 644 $file "$PKG"/usr/share/man/man$section/
+  done
+
+  # The book's configuration
+  install -vdm755 "$PKG"/etc/NetworkManager/conf.d
+  cat > "$PKG"/etc/NetworkManager/NetworkManager.conf << "END"
+[main]
+plugins=keyfile
+END
+  cat > "$PKG"/etc/NetworkManager/conf.d/polkit.conf << "END"
+[main]
+auth-polkit=true
+END
+  # ArcticOS: instead of the book's dns=none, hand DNS servers to
+  # systemd-resolved (/etc/resolv.conf already points at its stub).
+  cat > "$PKG"/etc/NetworkManager/conf.d/dns.conf << "END"
+[main]
+dns=systemd-resolved
+END
+  # ArcticOS: no netdev group/polkit rule from the book: the person sitting
+  # at the computer may already manage connections (polkit's defaults).
+
+  # Start at boot (= systemctl enable NetworkManager; the unit's [Install]
+  # also pulls in the dispatcher and wait-online, as systemctl would).
+  local s=/usr/lib/systemd/system
+  test -f "$PKG"$s/NetworkManager.service
+  install -d "$PKG"/etc/systemd/system/{multi-user.target.wants,network-online.target.wants}
+  ln -s $s/NetworkManager.service \
+        "$PKG"/etc/systemd/system/multi-user.target.wants/NetworkManager.service
+  ln -s $s/NetworkManager.service \
+        "$PKG"/etc/systemd/system/dbus-org.freedesktop.NetworkManager.service
+  ln -s $s/NetworkManager-dispatcher.service \
+        "$PKG"/etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service
+  ln -s $s/NetworkManager-wait-online.service \
+        "$PKG"/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service
+}

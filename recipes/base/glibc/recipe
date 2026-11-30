@@ -1,0 +1,168 @@
+# MLFS 13.1, 8.5 Glibc (64 + 32-bit), with locales and time zone data.
+name=glibc
+version=2.44
+release=1
+description="The GNU C library (64 + 32-bit), locales and time zones"
+url=https://www.gnu.org/software/libc/
+license="LGPL-2.1-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/glibc/glibc-$version.tar.xz
+        https://www.linuxfromscratch.org/patches/downloads/glibc/glibc-fhs-1.patch
+        https://www.linuxfromscratch.org/patches/downloads/glibc/glibc-$version-upstream_fixes-1.patch
+        https://www.iana.org/time-zones/repository/releases/tzdata2026c.tar.gz)
+sha256=(37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667
+        643552db030e2f2d7ffde4f558e0f5f83d3fabf34a2e0e56ebdb49750ac27b0d
+        500567ff0a22e295bfe3b55e9b397796f71a19f01e1ff7fb29c9189482ee1809
+        e4a178a4477f3d0ea77cc31828ff72aa38feff8d61aa13e7e99e142e9d902be4)
+depends=()
+backup=(etc/nsswitch.conf etc/ld.so.conf)
+# The toolchain keeps the book's flags (it was tested that way in B3).
+flags=book
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/glibc-fhs-1.patch
+  patch -Np1 -i "$SRCDIR"/glibc-$version-upstream_fixes-1.patch
+}
+
+build() {
+  mkdir -v build
+  cd       build
+  echo "rootsbindir=/usr/sbin" > configparms
+  ../configure --prefix=/usr                   \
+               --disable-werror                \
+               --disable-nscd                  \
+               libc_cv_slibdir=/usr/lib        \
+               --enable-stack-protector=strong \
+               --enable-kernel=5.10
+  make
+}
+
+check() {
+  cd build
+  local rc=0
+  make check || rc=$?
+  echo "---- timed out tests ----"
+  grep "Timed out" $(find -name \*.out) || echo "none"
+  return $rc
+}
+
+package() {
+  cd build
+  sed '/test-installation/s@$(PERL)@echo not running@' -i ../Makefile
+  make DESTDIR="$PKG" install
+  sed '/RTLDLIST=/s@/usr@@g' -i "$PKG"/usr/bin/ldd
+
+  # Locales: the book's list + Dutch (ArcticOS), built into the package.
+  mkdir -p "$PKG"/usr/lib/locale
+  export I18NPATH="$PKG"/usr/share/i18n
+  loc() { localedef --prefix="$PKG" "$@"; }
+  loc -i C -f UTF-8 C.UTF-8
+  loc -i cs_CZ -f UTF-8 cs_CZ.UTF-8
+  loc -i de_DE -f ISO-8859-1 de_DE
+  loc -i de_DE@euro -f ISO-8859-15 de_DE@euro
+  loc -i de_DE -f UTF-8 de_DE.UTF-8
+  loc -i el_GR -f ISO-8859-7 el_GR
+  loc -i en_GB -f ISO-8859-1 en_GB
+  loc -i en_GB -f UTF-8 en_GB.UTF-8
+  loc -i en_HK -f ISO-8859-1 en_HK
+  loc -i en_PH -f ISO-8859-1 en_PH
+  loc -i en_US -f ISO-8859-1 en_US
+  loc -i en_US -f UTF-8 en_US.UTF-8
+  loc -i es_ES -f ISO-8859-15 es_ES@euro
+  loc -i es_MX -f ISO-8859-1 es_MX
+  loc -i fa_IR -f UTF-8 fa_IR
+  loc -i fr_FR -f ISO-8859-1 fr_FR
+  loc -i fr_FR@euro -f ISO-8859-15 fr_FR@euro
+  loc -i fr_FR -f UTF-8 fr_FR.UTF-8
+  loc -i is_IS -f ISO-8859-1 is_IS
+  loc -i is_IS -f UTF-8 is_IS.UTF-8
+  loc -i it_IT -f ISO-8859-1 it_IT
+  loc -i it_IT -f ISO-8859-15 it_IT@euro
+  loc -i it_IT -f UTF-8 it_IT.UTF-8
+  loc -i ja_JP -f EUC-JP ja_JP || true   # book: may warn, harmless
+  loc -i ja_JP -f UTF-8 ja_JP.UTF-8
+  loc -i nl_NL@euro -f ISO-8859-15 nl_NL@euro
+  loc -i nl_NL -f UTF-8 nl_NL.UTF-8      # ArcticOS: Dutch UTF-8
+  loc -i ru_RU -f KOI8-R ru_RU.KOI8-R
+  loc -i ru_RU -f UTF-8 ru_RU.UTF-8
+  loc -i se_NO -f UTF-8 se_NO.UTF-8
+  loc -i ta_IN -f UTF-8 ta_IN.UTF-8
+  loc -i tr_TR -f UTF-8 tr_TR.UTF-8
+  loc -i zh_CN -f GB18030 zh_CN.GB18030
+  loc -i zh_HK -f BIG5-HKSCS zh_HK.BIG5-HKSCS
+  loc -i zh_TW -f UTF-8 zh_TW.UTF-8
+
+  cat > "$PKG"/etc/nsswitch.conf << "EOF2"
+# Begin /etc/nsswitch.conf
+
+passwd: files systemd
+group: files systemd
+shadow: files systemd
+
+hosts: mymachines resolve [!UNAVAIL=return] files myhostname dns
+networks: files
+
+protocols: files
+services: files
+ethers: files
+rpc: files
+
+# End /etc/nsswitch.conf
+EOF2
+
+  # Time zone data (/etc/localtime is system setup, not part of the package)
+  tar -xf "$SRCDIR"/tzdata2026c.tar.gz
+  ZONEINFO="$PKG"/usr/share/zoneinfo
+  mkdir -pv $ZONEINFO/{posix,right}
+  for tz in etcetera southamerica northamerica europe africa antarctica  \
+            asia australasia backward; do
+      zic -L /dev/null   -d $ZONEINFO       ${tz}
+      zic -L /dev/null   -d $ZONEINFO/posix ${tz}
+      zic -L leapseconds -d $ZONEINFO/right ${tz}
+  done
+  cp -v zone.tab zone1970.tab iso3166.tab $ZONEINFO
+  zic -d $ZONEINFO -p America/New_York
+
+  cat > "$PKG"/etc/ld.so.conf << "EOF2"
+# Begin /etc/ld.so.conf
+/usr/local/lib
+/opt/lib
+
+EOF2
+  cat >> "$PKG"/etc/ld.so.conf << "EOF2"
+# Add an include directory
+include /etc/ld.so.conf.d/*.conf
+
+EOF2
+  mkdir -pv "$PKG"/etc/ld.so.conf.d
+
+  # 32-bit glibc (only its libraries and two headers go into the package)
+  cd ..
+  mkdir -v build32
+  cd       build32
+  find .. -name "*.a" -delete
+  CC="gcc -m32" CXX="g++ -m32"             \
+  ../configure                             \
+        --prefix=/usr                      \
+        --host=i686-pc-linux-gnu           \
+        --build=$(../scripts/config.guess) \
+        --libdir=/usr/lib32                \
+        --libexecdir=/usr/lib32            \
+        --disable-werror                   \
+        --disable-nscd                     \
+        libc_cv_slibdir=/usr/lib32         \
+        --enable-stack-protector=strong    \
+        --enable-kernel=5.10
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -a DESTDIR/usr/lib32/* "$PKG"/usr/lib32/
+  install -vm644 DESTDIR/usr/include/gnu/{lib-names,stubs}-32.h \
+                 "$PKG"/usr/include/gnu/
+  echo "/usr/lib32" > "$PKG"/etc/ld.so.conf.d/lib32.conf
+
+  # ArcticOS: the program loader links (made by hand in chapters 4-5)
+  install -d "$PKG"/lib64
+  ln -sfv ../lib/ld-linux-x86-64.so.2 "$PKG"/lib64/ld-linux-x86-64.so.2
+  ln -sfv ../lib/ld-linux-x86-64.so.2 "$PKG"/lib64/ld-lsb-x86-64.so.3
+  ln -sfv ../lib32/ld-linux.so.2      "$PKG"/usr/lib/ld-linux.so.2
+}

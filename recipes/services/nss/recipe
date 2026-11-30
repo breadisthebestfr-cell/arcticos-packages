@@ -1,0 +1,68 @@
+# BLFS 13.1: NSS (Mozilla's security library; NetworkManager uses it for
+# Wi-Fi certificates, e.g. eduroam/WPA-Enterprise). p11-kit's libnssckbi.so
+# link makes NSS programs trust the system's certificates.
+name=nss
+version=3.126
+release=2
+description="Network Security Services (64 + 32-bit)"
+url=https://firefox-source-docs.mozilla.org/security/nss/
+license="MPL-2.0"
+groups=(services)
+source=(https://archive.mozilla.org/pub/security/nss/releases/NSS_${version//./_}_RTM/src/nss-$version.tar.gz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/nss-standalone-1.patch)
+sha256=(7aa07c758be1453d82d739240b249ffb7aef0041be488067e1c0f348e1f9e337
+        87bb1af0b11fd41311b9899187f6e4b3fca9940651123c7bc836ec7497d2da84)
+md5=(0ca322cec564a53ac5a59ce130d96f46
+     -)
+depends=(glibc nspr sqlite zlib p11-kit)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/nss-standalone-1.patch
+}
+# ArcticOS: NSS_DISABLE_GTESTS=1 (the book's documented option; the tests
+# are known to hang, so they're not built).
+build() {
+  cd nss
+  make BUILD_OPT=1                      \
+    NSPR_INCLUDE_DIR=/usr/include/nspr  \
+    USE_SYSTEM_ZLIB=1                   \
+    ZLIB_LIBS=-lz                       \
+    NSS_ENABLE_WERROR=0                 \
+    NSS_USE_SYSTEM_SQLITE=1             \
+    NSS_DISABLE_GTESTS=1                \
+    USE_64=1
+  # ArcticOS (B11): a 32-bit copy for Steam (Arch's lib32-nss way: the same
+  # make without USE_64, with the 32-bit compiler and NSPR). Its files land
+  # in dist/Linux*_PTH_OPT.OBJ, next to the 64-bit dist/Linux*_PTH_64_OPT.OBJ.
+  make BUILD_OPT=1                      \
+    CC="gcc -m32" CCC="g++ -m32"        \
+    NSPR_INCLUDE_DIR=/usr/include/nspr  \
+    NSPR_LIB_DIR=/usr/lib32             \
+    USE_SYSTEM_ZLIB=1                   \
+    ZLIB_LIBS=-lz                       \
+    NSS_ENABLE_WERROR=0                 \
+    NSS_USE_SYSTEM_SQLITE=1             \
+    NSS_DISABLE_GTESTS=1                \
+    PKG_CONFIG=i686-pc-linux-gnu-pkg-config
+}
+package() {
+  cd dist
+  # ArcticOS: Linux*_PTH_64_OPT.OBJ instead of the book's Linux* (the 32-bit
+  # build's folder is there too)
+  install -v -d "$PKG"/usr/{lib/pkgconfig,bin,include/nss}
+  install -v -m755 Linux*_PTH_64_OPT.OBJ/lib/*.so  "$PKG"/usr/lib
+  install -v -m644 Linux*_PTH_64_OPT.OBJ/lib/*.chk "$PKG"/usr/lib
+  cp -v -RL {public,private}/nss/*  "$PKG"/usr/include/nss
+  install -v -m755 Linux*_PTH_64_OPT.OBJ/bin/{certutil,nss-config,pk12util} "$PKG"/usr/bin
+  install -v -m644 Linux*_PTH_64_OPT.OBJ/lib/pkgconfig/nss.pc  "$PKG"/usr/lib/pkgconfig
+  install -v -d "$PKG"/usr/lib32/pkgconfig
+  install -v -m755 Linux*_PTH_OPT.OBJ/lib/*.so  "$PKG"/usr/lib32
+  install -v -m644 Linux*_PTH_OPT.OBJ/lib/*.chk "$PKG"/usr/lib32
+  sed -e 's|{prefix}/lib$|{prefix}/lib32|' -e 's|{prefix}/lib |{prefix}/lib32 |' Linux*_PTH_OPT.OBJ/lib/pkgconfig/nss.pc > "$PKG"/usr/lib32/pkgconfig/nss.pc
+  # The book's "Configuring NSS" points libnssckbi.so at p11-kit's trust
+  # module (system CAs). ArcticOS: p11-kit's package already owns that link
+  # (the p11-kit page makes it too), so NSS ships neither the link nor its
+  # own built-in-roots copy of the file.
+  rm -v "$PKG"/usr/lib/libnssckbi.so
+  # 32-bit: NSS's own copy of the built-in roots stays (no 32-bit p11-kit)
+}

@@ -1,0 +1,159 @@
+# ArcticOS defaults (arcticos-look) for the Klassy window decoration: the
+# title bars of the approved designs (Desktop 1 v2, KDE Settings, KDE
+# Terminal). A user's own ~/.config/klassy/klassyrc (Klassy's settings app
+# writes it) wins over this, setting by setting.
+# - frosted title bar: the Frost colour (#F3F8FC, from Arctic Light) at 85 %,
+#   with KWin's blur behind it, and a thin Mist line under it
+# - round buttons: minimise and maximise white with an Ice outline (#C4DCEE)
+#   and Slate icons; close filled with the accent colour (Ice Blue, or what
+#   the user picks in System Settings) with a white X
+# - 12 px window corners (owner, 2026-11-30; the main design board had 14), a 1 px white edge, a soft
+#   blue shadow (#174F78), the title on the left in Inter SemiBold
+
+[Windeco]
+ButtonIconStyle=StyleKite
+BoldButtonIcons=BoldIconsBold
+IconSize=IconSmallMedium
+ButtonShape=ShapeSmallCircle
+MatchTitleBarToApplicationColor=false
+DrawBackgroundGradient=false
+DrawTitleBarSeparator=true
+BoldTitle=true
+UnderlineTitle=false
+WindowCornerRadius=12
+RoundAllCornersWhenNoBorders=true
+UseTitleBarColorForAllBorders=true
+DrawBorderOnMaximizedWindows=false
+ColorizeWindowOutlineWithButton=false
+AnimationsEnabled=true
+AnimationsSpeedRelativeSystem=0
+
+[ButtonSizing]
+ScaleBackgroundPercent=170
+ButtonSpacingLeft=8
+ButtonSpacingRight=8
+LockButtonSpacingLeftRight=true
+ButtonCornerRadius=SameAsWindow
+
+[ButtonColors]
+LockButtonColorsActiveInactive=false
+ButtonColorsInactiveSameHoverPress=true
+ButtonIconColorsActive=TitleBarText
+ButtonIconColorsInactive=TitleBarText
+CloseButtonIconColorActive=White
+CloseButtonIconColorInactive=White
+ButtonBackgroundColorsActive=Accent
+ButtonBackgroundColorsInactive=Accent
+OnPoorIconContrastActive=Nothing
+OnPoorIconContrastInactive=Nothing
+AdjustBackgroundColorOnPoorContrastActive=false
+AdjustBackgroundColorOnPoorContrastInactive=false
+NegativeCloseBackgroundHoverPressActive=false
+NegativeCloseBackgroundHoverPressInactive=false
+UseHoverAccentActive=false
+UseHoverAccentInactive=false
+ButtonIconOpacityActive=100
+ButtonIconOpacityInactive=70
+ButtonBackgroundOpacityActive=100
+ButtonBackgroundOpacityInactive=100
+# exact colours per button, as [red,green,blue] or [a named colour] or
+# [a named colour, opacity %]. Mist #E1EEF7 on hover, light ice #DCEEFA
+# when pressed; the close button uses the accent colour ("AccentButtonFocus"
+# = Ice Blue, "AccentHighlight" = Deep Ice).
+ButtonOverrideColorsActiveMinimize={"BackgroundNormal":[255,255,255],"BackgroundHover":[225,238,247],"BackgroundPress":[220,238,250],"OutlineNormal":[196,220,238],"OutlineHover":[140,203,240],"OutlinePress":[58,154,217],"IconNormal":[28,43,58],"IconHover":[28,43,58],"IconPress":[23,79,120]}
+ButtonOverrideColorsActiveMaximize={"BackgroundNormal":[255,255,255],"BackgroundHover":[225,238,247],"BackgroundPress":[220,238,250],"OutlineNormal":[196,220,238],"OutlineHover":[140,203,240],"OutlinePress":[58,154,217],"IconNormal":[28,43,58],"IconHover":[28,43,58],"IconPress":[23,79,120]}
+ButtonOverrideColorsActiveClose={"BackgroundNormal":["AccentButtonFocus"],"BackgroundHover":["AccentHighlight"],"BackgroundPress":["AccentHighlight"],"IconNormal":["White"],"IconHover":["White"],"IconPress":["White"]}
+ButtonOverrideColorsInactiveMinimize={"BackgroundNormal":[255,255,255],"BackgroundHover":[225,238,247],"BackgroundPress":[220,238,250],"OutlineNormal":[196,220,238],"OutlineHover":[140,203,240],"OutlinePress":[58,154,217],"IconNormal":[72,96,122],"IconHover":[28,43,58],"IconPress":[23,79,120]}
+ButtonOverrideColorsInactiveMaximize={"BackgroundNormal":[255,255,255],"BackgroundHover":[225,238,247],"BackgroundPress":[220,238,250],"OutlineNormal":[196,220,238],"OutlineHover":[140,203,240],"OutlinePress":[58,154,217],"IconNormal":[72,96,122],"IconHover":[28,43,58],"IconPress":[23,79,120]}
+ButtonOverrideColorsInactiveClose={"BackgroundNormal":["AccentButtonFocus",55],"BackgroundHover":["AccentHighlight"],"BackgroundPress":["AccentHighlight"],"IconNormal":["White"],"IconHover":["White"],"IconPress":["White"]}
+
+[ButtonBehaviour]
+LockButtonBehaviourActiveInactive=true
+LockCloseButtonBehaviourActive=true
+LockCloseButtonBehaviourInactive=true
+ShowIconNormallyActive=true
+ShowIconNormallyInactive=true
+ShowBackgroundNormallyActive=true
+ShowBackgroundNormallyInactive=true
+ShowOutlineNormallyActive=true
+ShowOutlineNormallyInactive=true
+ShowIconOnHoverActive=true
+ShowIconOnHoverInactive=true
+ShowBackgroundOnHoverActive=true
+ShowBackgroundOnHoverInactive=true
+ShowOutlineOnHoverActive=true
+ShowOutlineOnHoverInactive=true
+ShowIconOnPressActive=true
+ShowIconOnPressInactive=true
+ShowBackgroundOnPressActive=true
+ShowBackgroundOnPressInactive=true
+ShowOutlineOnPressActive=true
+ShowOutlineOnPressInactive=true
+ShowCloseIconNormallyActive=true
+ShowCloseIconNormallyInactive=true
+ShowCloseBackgroundNormallyActive=true
+ShowCloseBackgroundNormallyInactive=true
+ShowCloseOutlineNormallyActive=false
+ShowCloseOutlineNormallyInactive=false
+ShowCloseIconOnHoverActive=true
+ShowCloseIconOnHoverInactive=true
+ShowCloseBackgroundOnHoverActive=true
+ShowCloseBackgroundOnHoverInactive=true
+ShowCloseOutlineOnHoverActive=false
+ShowCloseOutlineOnHoverInactive=false
+ShowCloseIconOnPressActive=true
+ShowCloseIconOnPressInactive=true
+ShowCloseBackgroundOnPressActive=true
+ShowCloseBackgroundOnPressInactive=true
+ShowCloseOutlineOnPressActive=false
+ShowCloseOutlineOnPressInactive=false
+VaryColorIconActive=No
+VaryColorIconInactive=No
+VaryColorBackgroundActive=No
+VaryColorBackgroundInactive=No
+VaryColorOutlineActive=No
+VaryColorOutlineInactive=No
+VaryColorCloseIconActive=No
+VaryColorCloseIconInactive=No
+VaryColorCloseBackgroundActive=No
+VaryColorCloseBackgroundInactive=No
+VaryColorCloseOutlineActive=No
+VaryColorCloseOutlineInactive=No
+
+[TitleBarSpacing]
+TitleBarTopMargin=6
+TitleBarBottomMargin=6
+LockTitleBarTopBottomMargins=true
+TitleBarLeftMargin=10
+TitleBarRightMargin=10
+LockTitleBarLeftRightMargins=true
+TitleAlignment=AlignLeft
+TitleSidePadding=6
+
+[TitleBarOpacity]
+OverrideTitleBarOpacityActive=true
+OverrideTitleBarOpacityInactive=true
+TitleBarOpacityActive=85
+TitleBarOpacityInactive=80
+OpaqueMaximizedTitleBars=false
+BlurTransparentTitleBars=true
+ApplyOpacityToHeader=false
+
+[WindowOutlineStyle]
+WindowOutlineThickness=1
+LockWindowOutlineStyleActiveInactive=true
+WindowOutlineStyleActive=WindowOutlineCustomColor
+WindowOutlineStyleInactive=WindowOutlineCustomColor
+LockWindowOutlineCustomColorActiveInactive=true
+WindowOutlineCustomColorActive=255,255,255
+WindowOutlineCustomColorInactive=255,255,255
+WindowOutlineCustomColorOpacityActive=95
+WindowOutlineCustomColorOpacityInactive=70
+
+[ShadowStyle]
+ShadowColorActive=23,79,120
+ShadowColorInactive=23,79,120
+ShadowSizeActive=ShadowLarge
+ShadowSizeInactive=ShadowMedium
+ShadowStrengthActive=80
+ShadowStrengthInactive=50

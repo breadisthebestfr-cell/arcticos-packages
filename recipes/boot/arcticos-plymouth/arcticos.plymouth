@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ArcticOS
+Description=The ArcticOS snowflake crystallizes, then frost and a loading bar until the login screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/arcticos
+ScriptFile=/usr/share/plymouth/themes/arcticos/arcticos.script

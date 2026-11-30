@@ -1,0 +1,29 @@
+# BLFS: WirePlumber (PipeWire's session manager: picks outputs, remembers volumes)
+name=wireplumber
+version=0.5.19
+release=1
+description="Session and policy manager for PipeWire"
+url=https://pipewire.pages.freedesktop.org/wireplumber
+license=MIT
+groups=(audio)
+source=(https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/$version/wireplumber-$version.tar.gz)
+sha256=(f9454eae3a5a6ca903c05ead2a7e47d7d3957fb0ffac3ebb11d92842603ae80f)
+depends=(glibc pipewire glib lua systemd)
+makedepends=(meson ninja python)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release --wrap-mode=nofallback \
+        -D system-lua=true -D introspection=disabled -D doc=disabled \
+        -D tests=false -D dbus-tests=false -D elogind=disabled -D systemd=enabled \
+        -D systemd-user-service=true -D systemd-system-service=false
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # ArcticOS: start with PipeWire in every user session (its [Install] section,
+  # done by hand: 'systemctl --global enable' needs the units already installed)
+  test -f "$PKG"/usr/lib/systemd/user/wireplumber.service
+  install -d "$PKG"/etc/systemd/user/pipewire.service.wants
+  ln -s /usr/lib/systemd/user/wireplumber.service "$PKG"/etc/systemd/user/pipewire.service.wants/wireplumber.service
+  ln -s /usr/lib/systemd/user/wireplumber.service "$PKG"/etc/systemd/user/pipewire-session-manager.service
+}

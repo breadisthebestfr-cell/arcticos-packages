@@ -1,0 +1,32 @@
+# BLFS 13.1 "Building Plasma" (breeze-gtk), version 6.8.3 (the book has 6.7.4).
+# Built in B9 (not with the rest of Plasma in B8d): it needs GTK's build tools.
+# The Breeze look for GTK programs (Firefox's menus and dialogs).
+name=breeze-gtk
+version=6.8.3
+release=1
+description="Breeze theme for GTK programs"
+url=https://invent.kde.org/plasma/breeze-gtk
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/breeze-gtk-$version.tar.xz)
+sha256=(9b96db2c0dd1a6ca018f9bb1cea4ed0947f140cd30f2106d9652448202e47c50)
+depends=(gtk3 breeze)
+makedepends=(cmake extra-cmake-modules sassc pycairo python qtbase)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  [[ -d "$PKG"/usr/share/themes/Breeze/gtk-3.0 ]]
+}

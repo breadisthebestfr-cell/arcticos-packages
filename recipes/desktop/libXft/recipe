@@ -1,0 +1,23 @@
+# BLFS 13.1: libXft (Xorg library, 64-bit). Added in B8d part 3:
+# plasma-workspace's X11 support (for programs running through Xwayland:
+# tray icons of X11 apps like Steam, fonts and cursors for X11 apps) needs it.
+name=libXft
+version=2.3.9
+release=1
+description="X FreeType interface library (font drawing for X11 programs)"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libXft-$version.tar.xz)
+sha256=(60a25b78945ed6932635b3bb1899a517d31df7456e69867ffba27f89ff3976f5)
+md5=(d378be0fcbd1f689f9a132e0d642bc4b)
+depends=(glibc libX11 libXrender freetype fontconfig)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libXft-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,30 @@
+# BLFS 13.1: gsettings-desktop-schemas (shared settings keys GTK programs
+# read: fonts, mouse, proxy, ...). at-spi2-core needs it at run time.
+name=gsettings-desktop-schemas
+version=50.1
+release=1
+description="Shared GSettings keys for desktop programs"
+url=https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas
+license="LGPL-2.1-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/gsettings-desktop-schemas/${version%.*}/gsettings-desktop-schemas-$version.tar.xz)
+sha256=(0a2aa25082672585d16fcdab61c7b0e33f035fb87476505c794f29565afa485b)
+md5=(b3851a1d2dd684f7ea1a1d032e2a7dfb)
+depends=(glib)
+makedepends=(meson ninja)
+
+# ArcticOS: -D introspection=false (no GObject introspection). The compiled
+# schema file is made by frost's GSettings hook.
+prepare() {
+  sed -i -r 's:"(/system):"/org/gnome\1:g' schemas/*.in
+}
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release -D introspection=false ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

@@ -1,0 +1,31 @@
+# BLFS 13.1: qtkeychain (stores passwords in the system keyring; used by
+# plasma-nm and ksshaskpass). ArcticOS: newest release 0.18.0 (the book has
+# 0.16.0). It saves into KWallet/the Secret Service through libsecret.
+name=qtkeychain
+version=0.18.0
+release=1
+description="Qt API for storing passwords in the system keyring"
+url=https://github.com/frankosterfeld/qtkeychain
+license="BSD-2-Clause"
+groups=(plasma)
+source=(https://github.com/frankosterfeld/qtkeychain/archive/$version/qtkeychain-$version.tar.gz)
+sha256=(837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691)
+depends=(qtbase libsecret glib)
+makedepends=(cmake qttools)
+
+# ArcticOS: installed in /usr (the book's $QT6DIR). 0.18 builds for Qt 6 by
+# default (BUILD_WITH_QT6 from the book is gone; BUILD_WITH_QT5 stays OFF).
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr  \
+        -D CMAKE_BUILD_TYPE=Release   \
+        -D BUILD_WITH_QT5=OFF         \
+        -D BUILD_TESTING=OFF          \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

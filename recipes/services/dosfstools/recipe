@@ -1,0 +1,27 @@
+# BLFS 13.1: dosfstools (create/check/rename FAT32 file systems: USB sticks,
+# SD cards, the EFI boot partition)
+name=dosfstools
+version=4.2
+release=1
+description="FAT file system tools (mkfs.fat, fsck.fat, fatlabel)"
+url=https://github.com/dosfstools/dosfstools
+license="GPL-3.0-or-later"
+groups=(services)
+source=(https://github.com/dosfstools/dosfstools/releases/download/v$version/dosfstools-$version.tar.gz)
+sha256=(64926eebf90092dca21b14259a5301b7b98e7b1943e8a201c7d726084809b527)
+md5=(49c8e457327dc61efab5b115a27b087a)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr            \
+              --enable-compat-symlinks \
+              --mandir=/usr/share/man  \
+              --docdir=/usr/share/doc/dosfstools-$version
+  make
+}
+check() {
+  make check
+}
+package() {
+  make DESTDIR="$PKG" install
+}

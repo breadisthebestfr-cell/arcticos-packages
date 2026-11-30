@@ -1,0 +1,47 @@
+# ArcticOS (B11 part 3): Clang, LLVM's C/C++ compiler, built on its own
+# against the installed LLVM 23.1.6 (the same source file as the llvm
+# recipe). LACT's build needs libclang: its build step reads C headers
+# (Intel's DRM header) with Rust's "bindgen", which uses libclang to do it.
+# BLFS builds clang inside the LLVM build (-D LLVM_ENABLE_PROJECTS=clang);
+# ArcticOS builds it separately (as Arch does) so LLVM and Mesa don't have
+# to be rebuilt. From the book: PIE by default, the /etc/clang config files
+# with -fstack-protector-strong (same SSP default as GCC), Python scripts
+# use python3. 64-bit only, no compiler-rt (nothing here needs it).
+name=clang
+version=23.1.6
+release=1
+description="C/C++ compiler of the LLVM project, and libclang"
+url=https://clang.llvm.org
+license="Apache-2.0 WITH LLVM-exception"
+groups=(gaming)
+source=(https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/llvm-project-$version.src.tar.xz)
+sha256=(d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da)
+depends=(glibc gcc llvm libxml2 zlib zstd)
+makedepends=(cmake ninja python)
+
+prepare() {
+  grep -rl '#!.*python$' clang | xargs -r sed -i '1s/python$/python3/'
+}
+build() {
+  cmake -S clang -B build -G Ninja -W no-dev -W no-author  \
+        -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON \
+        -D LLVM_DIR=/usr/lib/cmake/llvm \
+        -D LLVM_LINK_LLVM_DYLIB=ON -D CLANG_LINK_CLANG_DYLIB=ON \
+        -D LLVM_ENABLE_RTTI=ON \
+        -D LLVM_INCLUDE_TESTS=OFF -D CLANG_INCLUDE_TESTS=OFF \
+        -D CLANG_INCLUDE_DOCS=OFF -D LLVM_INCLUDE_DOCS=OFF \
+        -D CLANG_ENABLE_ARCMT=OFF -D CLANG_ENABLE_STATIC_ANALYZER=OFF \
+        -D CLANG_DEFAULT_PIE_ON_LINUX=ON \
+        -D CLANG_CONFIG_FILE_SYSTEM_DIR=/etc/clang \
+        -D LLVM_PARALLEL_LINK_JOBS=2
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  install -d "$PKG"/etc/clang
+  for i in clang clang++; do
+    echo -fstack-protector-strong > "$PKG"/etc/clang/$i.cfg
+  done
+  [[ -e "$PKG"/usr/lib/libclang.so && -d "$PKG"/usr/lib/clang/${version%%.*}/include ]]
+}

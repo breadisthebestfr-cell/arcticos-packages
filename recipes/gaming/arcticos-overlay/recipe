@@ -1,0 +1,46 @@
+# ArcticOS (B11 part 2): the game overlay, set up the ArcticOS way
+# (design approved 2026-11-29, canvas row "Gaming: performance overlay").
+# Not part of any upstream package. MangoHud itself is the mangohud package.
+# - the look: one rounded box top-left, JetBrains Mono, GPU/CPU (load,
+#   temperature), VRAM, RAM, FPS + frame time, one frame-time graph; two
+#   themes, Frost (default) and Night (frost.conf, night.conf, common.conf)
+# - Shift+F12 (either Shift) cycles Full -> Slim (one line) -> FPS only ->
+#   Off (presets.conf, MangoHud's preset hotkey; its other hotkeys are off)
+# - one switch for every game: arcticos-overlay on|off, theme frost|night,
+#   gamemode on|off. It writes the user's ~/.config/MangoHud files, which
+#   MangoHud reloads by itself, even during a game.
+# - Steam starts games with the overlay and GameMode (game-env.sh, sourced
+#   by /usr/bin/steam from steam release 2); other games: arcticos-game.
+# - no /etc/MangoHud.conf: MangoHud reads that one *instead of* the user's
+#   ~/.config/MangoHud/MangoHud.conf (found in practice), so the switch
+#   would do nothing. arcticos-overlay writes the user's file at the first
+#   game start, and at each login (arcticos-overlay.service, user unit).
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-overlay
+version=1
+release=2
+description="ArcticOS game overlay: look, hotkey, on/off and theme switch"
+license="GPL-3.0-or-later"
+groups=(gaming)
+source=(arcticos-overlay arcticos-game game-env.sh defaults.conf common.conf
+        frost.conf night.conf presets.conf arcticos-overlay.service)
+sha256=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+depends=(bash coreutils sed gawk systemd mangohud font-jetbrains-mono gamemode)
+
+package() {
+  install -Dm755 "$SRCDIR"/arcticos-overlay "$PKG"/usr/bin/arcticos-overlay
+  install -Dm755 "$SRCDIR"/arcticos-game "$PKG"/usr/bin/arcticos-game
+  install -Dm644 "$SRCDIR"/game-env.sh "$PKG"/usr/lib/arcticos/game-env.sh
+  for f in defaults.conf common.conf frost.conf night.conf presets.conf; do
+    install -Dm644 "$SRCDIR"/$f "$PKG"/usr/share/arcticos/overlay/$f
+  done
+  install -Dm644 "$SRCDIR"/arcticos-overlay.service \
+                 "$PKG"/usr/lib/systemd/user/arcticos-overlay.service
+  # = systemctl --global enable arcticos-overlay
+  install -d "$PKG"/etc/systemd/user/default.target.wants
+  ln -s /usr/lib/systemd/user/arcticos-overlay.service \
+        "$PKG"/etc/systemd/user/default.target.wants/arcticos-overlay.service
+  bash -n "$PKG"/usr/bin/arcticos-overlay
+  bash -n "$PKG"/usr/lib/arcticos/game-env.sh
+}

@@ -1,0 +1,25 @@
+# BLFS: alsa-lib (the kernel sound interface library; 64 + 32-bit)
+name=alsa-lib
+version=1.2.16.1
+release=1
+description="ALSA sound library (64 + 32-bit)"
+url=https://www.alsa-project.org
+license="LGPL-2.1-or-later"
+groups=(audio)
+source=(https://www.alsa-project.org/files/pub/lib/alsa-lib-$version.tar.bz2)
+sha256=(f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e)
+depends=(glibc alsa-ucm-conf)
+
+build() {
+  ./configure --prefix=/usr --disable-static --without-debug
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  make distclean
+  CC="gcc -m32" ./configure --prefix=/usr --libdir=/usr/lib32 --host=i686-pc-linux-gnu \
+                            --disable-static --without-debug
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

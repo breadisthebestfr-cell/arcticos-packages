@@ -1,0 +1,26 @@
+# BLFS 13.1: libarchive (reads and writes zip, tar, 7z, iso, ...; used by
+# Ark and Dolphin's archive support, AppStream and Flatpak)
+name=libarchive
+version=3.8.9
+release=1
+description="Multi-format archive and compression library (bsdtar, bsdunzip)"
+url=https://libarchive.org
+license="BSD-2-Clause"
+groups=(services)
+source=(https://github.com/libarchive/libarchive/releases/download/v$version/libarchive-$version.tar.xz)
+sha256=(888c934f9d95648ecb9163dc8e23ab80a476ecb81a8f1154704a227b5b676dde)
+md5=(535e3afec5f61d493f0b1b9e8bcf7539)
+depends=(glibc acl attr bzip2 expat libxml2 lz4 lzo openssl xz zlib zstd)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+check() {
+  make check
+}
+package() {
+  make DESTDIR="$PKG" install
+  # the book: bsdunzip serves as "unzip"
+  ln -sfv bsdunzip "$PKG"/usr/bin/unzip
+}

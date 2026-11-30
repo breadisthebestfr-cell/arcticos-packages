@@ -1,0 +1,30 @@
+# MLFS 13.1, 8.45 Inetutils
+name=inetutils
+version=2.8
+release=1
+description="Basic network tools (ping, hostname, ifconfig, telnet…)"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/inetutils/inetutils-$version.tar.gz)
+sha256=(57b3cf4f77555992881e5ba2a09a63b05aa2c56342a60ed4305b5f45938390b5)
+depends=(glibc readline ncurses libcap)
+
+prepare() { sed -i 's/def HAVE_TERMCAP_TGETENT/ 1/' telnet/telnet.c; }
+build() {
+  ./configure --prefix=/usr        \
+              --bindir=/usr/bin    \
+              --localstatedir=/var \
+              --disable-logger     \
+              --disable-whois      \
+              --disable-rcp        \
+              --disable-rexec      \
+              --disable-rlogin     \
+              --disable-rsh        \
+              --disable-servers
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  mv -v "$PKG"/usr/{,s}bin/ifconfig
+}

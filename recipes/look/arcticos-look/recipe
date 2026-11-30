@@ -1,0 +1,122 @@
+# ArcticOS (Look track, L5 round 1, owner's choices 2026-11-29): the
+# desktop look, so a new user's first login looks like the approved
+# "Floating Dock" design. Not part of any upstream package.
+# - "Arctic Light" colour scheme (ArcticLight.colors) from the palette in
+#   docs/06-aesthetics.md; apps and window title bars use it
+# - the global theme "ArcticOS" (org.arcticos.desktop, in lnf/): Breeze
+#   app style and window borders in the Arctic colours (round 1, "solid
+#   first"; round 2 below replaces them), Papirus icons with ice-blue
+#   folders, the Bibata Modern Ice cursor, the Tatra photo; its desktop
+#   layout: a thin floating top bar (ArcticOS menu, app menus, the clock in
+#   the middle, the tray) and a floating dock (Files, Firefox, Terminal,
+#   Steam, Discover, System Settings); a simple session splash
+# - system-wide defaults in /etc/xdg (kdeglobals with the colours and fonts
+#   Inter Variable / JetBrains Mono, cursor, window borders, splash, the
+#   Rainier photo on the lock screen): what a user hasn't changed follows
+#   them; users' own settings always win; KDE's Welcome Center doesn't open
+#   by itself (plasma-welcomerc; owner, 2026-11-29) until ArcticOS has its
+#   own Welcome app
+# - Konsole: the "Arctic Light" colours + an "Arctic" profile (JetBrains
+#   Mono 11), the default profile
+# - /usr/share/icons/default: programs outside Plasma use the same cursor
+# GTK programs (Firefox, LACT) get the colours from Plasma's own GTK
+# settings service (kde-gtk-config), which reads the same kdeglobals;
+# libadwaita programs (LACT) also take Deep Ice as their accent colour from
+# the desktop portal. /etc/skel/.config/gtk-4.0: see the end of package().
+# Round 2 ("frosted", release 2): the approved designs' frosted glass.
+# - app style: Kvantum with the ArcticOS Kvantum theme (arcticos-kvantum-theme;
+#   widgetStyle=kvantum, /etc/xdg/Kvantum/kvantum.kvconfig): see-through
+#   windows and menus with KWin's blur behind them, 8 px controls
+# - title bars: Klassy (kwinrc + /etc/xdg/klassy/klassyrc): frosted Frost
+#   title bar, round white minimise/maximise buttons, an accent-coloured
+#   close button, 12 px corners (release 3), no side borders
+# - Plasma style: ArcticOS (arcticos-plasma-style; plasmarc): the top bar
+#   with 12 px corners, the dock with 16 px corners (release 3), both frosted
+# - KWin's blur stays on (kwinrc [Plugins] blurEnabled=true) and is a bit
+#   softer and more colourful than KWin's default
+# The global theme's own defaults (lnf/contents/defaults) name the same
+# parts, so choosing "ArcticOS" again in System Settings gives this look.
+# As before, users' own settings always win over /etc/xdg.
+# Round 3 (release 3, owner's choices 2026-11-30): 12 px window corners
+# (klassyrc), a thinner dock (46 px on screen instead of 58; the layout
+# script says 52, Plasma takes the floating gap off);
+# only a new user's first desktop gets the new dock height.
+# Release 4 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-look
+version=1
+release=4
+description="ArcticOS desktop look: colours, global theme, layout, defaults"
+license="GPL-3.0-or-later"
+groups=(look)
+source=(ArcticLight.colors lnf::lnf konsole::konsole xdg::xdg default-cursor.theme
+        tatra-winter.jpg::../../../branding/wallpapers/tatra-winter.jpg)
+sha256=(SKIP SKIP SKIP SKIP SKIP SKIP)
+makedepends=(ffmpeg)
+depends=(plasma-workspace plasma-desktop breeze konsole kde-gtk-config papirus-icon-theme
+         bibata-cursor-theme arcticos-branding font-inter font-jetbrains-mono
+         kwin kvantum arcticos-kvantum-theme klassy arcticos-plasma-style)
+
+package() {
+  local s=$SRCDIR f
+  install -Dm644 "$s"/ArcticLight.colors "$PKG"/usr/share/color-schemes/ArcticLight.colors
+
+  # the global theme
+  local l=$PKG/usr/share/plasma/look-and-feel/org.arcticos.desktop
+  install -d "$l"
+  cp -r "$s"/lnf/. "$l"/
+  install -d "$l"/contents/previews
+  ffmpeg -v error -i "$s"/tatra-winter.jpg -vf scale=640:-2 "$l"/contents/previews/preview.png
+  ffmpeg -v error -i "$s"/tatra-winter.jpg -vf scale=1920:-2 -q:v 3 "$l"/contents/previews/fullscreenpreview.jpg
+  cp "$l"/contents/previews/preview.png "$l"/contents/previews/splash.png
+  find "$l" -type d -exec chmod 755 {} + ; find "$l" -type f -exec chmod 644 {} +
+  python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$l"/metadata.json
+
+  # system-wide defaults; kdeglobals = fonts/icons/theme + the colour scheme
+  install -d "$PKG"/etc/xdg
+  for f in kcminputrc kwinrc plasmarc ksplashrc kscreenlockerrc konsolerc plasma-welcomerc; do
+    install -m644 "$s"/xdg/$f "$PKG"/etc/xdg/$f
+  done
+  # round 2: Klassy's and Kvantum's own settings files
+  install -Dm644 "$s"/xdg/klassy/klassyrc "$PKG"/etc/xdg/klassy/klassyrc
+  install -Dm644 "$s"/xdg/Kvantum/kvantum.kvconfig "$PKG"/etc/xdg/Kvantum/kvantum.kvconfig
+  grep -q '^library=org.kde.klassy$' "$PKG"/etc/xdg/kwinrc
+  grep -q '^name=arcticos$' "$PKG"/etc/xdg/plasmarc
+  python3 - "$s"/xdg/kdeglobals.in "$s"/ArcticLight.colors "$PKG"/etc/xdg/kdeglobals << 'PY'
+import configparser, sys
+def read(p):
+    c = configparser.RawConfigParser(strict=False, delimiters=("=",), comment_prefixes=("#",))
+    c.optionxform = str
+    c.read(p)
+    return c
+out, scheme = read(sys.argv[1]), read(sys.argv[2])
+for sec in scheme.sections():
+    if sec.startswith(("Colors:", "ColorEffects:")) or sec in ("WM", "KDE"):
+        if not out.has_section(sec):
+            out.add_section(sec)
+        for k, v in scheme.items(sec):
+            if not out.has_option(sec, k):
+                out.set(sec, k, v)
+out.set("General", "ColorScheme", "ArcticLight")
+with open(sys.argv[3], "w") as f:
+    f.write("# ArcticOS defaults (arcticos-look): fonts, icons, global theme and the\n"
+            "# Arctic Light colours. Users' own ~/.config/kdeglobals wins over this.\n")
+    out.write(f, space_around_delimiters=False)
+PY
+  chmod 644 "$PKG"/etc/xdg/kdeglobals
+  grep -q '^\[Colors:Selection\]' "$PKG"/etc/xdg/kdeglobals
+  grep -q '^LookAndFeelPackage=org.arcticos.desktop' "$PKG"/etc/xdg/kdeglobals
+  grep -q '^widgetStyle=kvantum$' "$PKG"/etc/xdg/kdeglobals
+
+  install -Dm644 "$s"/konsole/ArcticLight.colorscheme "$PKG"/usr/share/konsole/ArcticLight.colorscheme
+  install -Dm644 "$s"/konsole/Arctic.profile "$PKG"/usr/share/konsole/Arctic.profile
+  install -Dm644 "$s"/default-cursor.theme "$PKG"/usr/share/icons/default/index.theme
+
+  # new users get ~/.config/gtk-4.0 from the start: at the first login
+  # Plasma's GTK service writes the colours (colors.css) before anything has
+  # made that folder, so GTK 4 programs only got them from the second login
+  # (found in the practice VM). GTK's own settings file, empty to begin with.
+  install -d "$PKG"/etc/skel/.config/gtk-4.0
+  printf '[Settings]\n' > "$PKG"/etc/skel/.config/gtk-4.0/settings.ini
+  chmod 644 "$PKG"/etc/skel/.config/gtk-4.0/settings.ini
+}

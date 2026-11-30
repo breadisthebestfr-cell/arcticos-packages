@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.63 Diffutils
+name=diffutils
+version=3.12
+release=1
+description="GNU diff, cmp, sdiff"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/diffutils/diffutils-$version.tar.xz)
+sha256=(7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

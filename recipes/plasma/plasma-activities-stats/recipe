@@ -1,0 +1,32 @@
+# BLFS 13.1: plasma-activities-stats, version 6.8.3 (the book has 6.7.4).
+# The book builds it on its own page; it is in the Plasma loop too.
+name=plasma-activities-stats
+version=6.8.3
+release=1
+description="Library for recently used files/apps per activity"
+url=https://invent.kde.org/plasma/plasma-activities-stats
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-activities-stats-$version.tar.xz)
+sha256=(88681ff26460d3498b966aa3d16f4b9ba60e5571408af6341b46f6da35ec141f)
+depends=(plasma-activities kconfig kcoreaddons qtbase qtdeclarative)
+makedepends=(cmake extra-cmake-modules qttools boost)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

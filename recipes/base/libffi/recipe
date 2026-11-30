@@ -1,0 +1,32 @@
+# MLFS 13.1, 8.52 Libffi
+name=libffi
+version=3.8.0
+release=1
+description="Foreign function interface library (64 + 32-bit)"
+license="MIT"
+groups=(base)
+source=(https://github.com/libffi/libffi/releases/download/v$version/libffi-$version.tar.gz)
+sha256=(7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4)
+depends=(glibc)
+
+build() {
+  # ArcticOS: x86-64-v3 instead of the book's 'native' (build-machine CPU)
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --with-gcc-arch=x86-64-v3
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32"         \
+  ./configure --prefix=/usr            \
+              --libdir=/usr/lib32      \
+              --host=i686-pc-linux-gnu \
+              --disable-static         \
+              --with-gcc-arch=i686
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

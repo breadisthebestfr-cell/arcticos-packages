@@ -1,0 +1,35 @@
+# ArcticOS installer look: the ArcticOS palette (docs/06-aesthetics.md):
+# Frost sidebar, Slate text, Ice Blue for the current step.
+---
+componentName:  arcticos
+welcomeStyleCalamares: false
+welcomeExpandingLogo:  true
+windowExpanding:  normal
+windowSize:       960px,640px
+windowPlacement:  center
+sidebar:     widget
+navigation:  widget
+strings:
+    productName:         "ArcticOS"
+    shortProductName:    "ArcticOS"
+    version:             "Rolling"
+    shortVersion:        "Rolling"
+    versionedName:       "ArcticOS (Rolling)"
+    shortVersionedName:  "ArcticOS"
+    bootloaderEntryName: "ArcticOS"
+    productUrl:          ""
+    supportUrl:          ""
+    knownIssuesUrl:      ""
+    releaseNotesUrl:     ""
+    donateUrl:           ""
+images:
+    productIcon:     "logo.svg"
+    productLogo:     "logo.svg"
+    productWelcome:  "logo.svg"
+style:
+   SidebarBackground:        "#F3F8FC"
+   SidebarText:              "#1C2B3A"
+   SidebarTextCurrent:       "#FFFFFF"
+   SidebarBackgroundCurrent: "#3A9AD9"
+slideshow:    "show.qml"
+slideshowAPI: 2

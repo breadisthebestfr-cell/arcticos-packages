@@ -1,0 +1,32 @@
+# BLFS 13.1 "dolphin-plugins", with KDE Gear 26.08.3 (the book has 26.04.3).
+# Dolphin extras: Git/SVN/Mercurial status icons, mount ISO images,
+# Makefile actions.
+name=dolphin-plugins
+version=26.08.3
+release=1
+description="Dolphin plugins (version control status, mount ISO images, ...)"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/dolphin-plugins-$version.tar.xz)
+sha256=(30e881b81afc75c1f8314fda7ebfd3b1c7a7cdc725453a2a715ed79074b2028a)
+depends=(dolphin kxmlgui ki18n kio ktextwidgets kconfig kcoreaddons solid ktexteditor)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

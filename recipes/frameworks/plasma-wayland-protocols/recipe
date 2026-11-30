@@ -1,0 +1,23 @@
+# BLFS 13.1: plasma-wayland-protocols (KDE's extra Wayland protocols).
+# ArcticOS: 1.23.0 (newer than the book's 1.21.0; Plasma 6.8 wants it)
+name=plasma-wayland-protocols
+version=1.23.0
+release=1
+description="Plasma-specific Wayland protocol definitions"
+url=https://invent.kde.org/libraries/plasma-wayland-protocols
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/plasma-wayland-protocols/plasma-wayland-protocols-$version.tar.xz)
+sha256=(16c5ad917bde2ed795942dacba76654819ddc6a1566842325ef34e0b553ef138)
+depends=()
+makedepends=(cmake extra-cmake-modules)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr ..
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

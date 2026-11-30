@@ -1,0 +1,26 @@
+# ArcticOS (B11 part 3): libdecor, window borders for Wayland programs that
+# draw no borders of their own. Gamescope needs it for its window when it
+# runs inside the Plasma desktop. Not in BLFS. The pinned SHA-256 is the
+# one in the release's own .sha256sum file (libdecor 0.2.5, 2025-12-16).
+# Only the Cairo plugin (no GTK plugin): KDE's window borders come from
+# KWin anyway, libdecor only draws them where the compositor won't.
+name=libdecor
+version=0.2.5
+release=1
+description="Client-side window decorations for Wayland programs"
+url=https://gitlab.freedesktop.org/libdecor/libdecor
+license="MIT"
+groups=(gaming)
+source=(https://gitlab.freedesktop.org/-/project/18349/uploads/eaf9a38b227a6e4997b5cb8fc3b8c830/libdecor-$version.tar.xz)
+sha256=(7fd50f780a4fee90a03f7b2c09055033e488654cbaff4a0c4bbae616bac9cd1c)
+depends=(glibc wayland cairo pango dbus)
+makedepends=(meson ninja wayland-protocols)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release \
+        -D demo=false -D gtk=disabled -D dbus=enabled
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+}

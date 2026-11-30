@@ -1,0 +1,61 @@
+# BLFS: PipeWire (the sound server: replaces PulseAudio and JACK; 64 + 32-bit
+# client libraries for games). Release 2 (B8d): Bluetooth audio.
+name=pipewire
+version=1.6.11
+release=2
+description="PipeWire audio/video server with PulseAudio, JACK and ALSA support (64 + 32-bit)"
+url=https://pipewire.org
+license="MIT AND LGPL-2.1-or-later"
+groups=(audio)
+source=(https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/$version/pipewire-$version.tar.gz)
+sha256=(f3f70c4af173cc93d05070a9d412efe3ef5889bdf4ac32298e2c0d9ae1350559)
+depends=(glibc gcc alsa-lib alsa-ucm-conf dbus systemd libsndfile opus readline glib
+         bluez sbc fdk-aac)
+makedepends=(meson ninja python)
+
+# ArcticOS: every optional feature is off unless listed here, so later
+# rebuilds can't pick up surprises. PipeWire's libjack replaces JACK itself
+# (as on Arch), and the session manager is WirePlumber (its own recipe).
+_opts=(--buildtype=release -D auto_features=disabled
+       -D session-managers=[] -D examples=disabled -D tests=disabled
+       -D man=disabled -D docs=disabled -D rlimits-install=false
+       -D alsa=enabled -D pipewire-alsa=enabled -D udev=enabled
+       -D libsystemd=enabled -D logind=enabled -D dbus=enabled
+       -D pipewire-jack=enabled -D jack-devel=true)
+# Bluetooth (64-bit only): headphones and speakers (A2DP with SBC, AAC,
+# Opus), headset microphones (HSP/HFP with the built-in backend, G.722).
+# Not built: aptX, LDAC, LC3 (their libraries aren't in ArcticOS).
+_bt=(-D bluez5=enabled -D bluez5-backend-hsp-native=enabled
+     -D bluez5-backend-hfp-native=enabled -D bluez5-codec-aac=enabled
+     -D bluez5-codec-opus=enabled -D bluez5-codec-g722=enabled)
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}" -D libjack-path=/usr/lib \
+        -D systemd-user-service=enabled -D flatpak=enabled \
+        -D sndfile=enabled -D pw-cat=enabled -D readline=enabled -D opus=enabled \
+        -D v4l2=enabled -D pipewire-v4l2=enabled \
+        "${_bt[@]}"
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  test -f "$PKG"/usr/lib/spa-0.2/bluez5/libspa-codec-bluez5-aac.so
+  # ArcticOS: PipeWire (and its PulseAudio replacement) start in every user
+  # session, and ALSA programs play through PipeWire by default
+  install -d "$PKG"/etc/systemd/user/sockets.target.wants "$PKG"/etc/alsa/conf.d
+  for s in pipewire pipewire-pulse; do
+    test -f "$PKG"/usr/lib/systemd/user/$s.socket
+    ln -s /usr/lib/systemd/user/$s.socket "$PKG"/etc/systemd/user/sockets.target.wants/$s.socket
+  done
+  for c in 50-pipewire 99-pipewire-default; do
+    test -f "$PKG"/usr/share/alsa/alsa.conf.d/$c.conf
+    ln -s /usr/share/alsa/alsa.conf.d/$c.conf "$PKG"/etc/alsa/conf.d/$c.conf
+  done
+  # 32-bit: client library, plugins and the ALSA/JACK bridges for 32-bit games
+  meson setup build32 --prefix=/usr --cross-file=lib32 "${_opts[@]}" \
+        -D libjack-path=/usr/lib32 -D systemd-user-service=disabled -D flatpak=disabled
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+  test -f "$PKG"/usr/lib32/alsa-lib/libasound_module_pcm_pipewire.so
+  test -e "$PKG"/usr/lib32/libjack.so.0
+}

@@ -1,0 +1,19 @@
+# volk (Vulkan meta-loader header; Vulkan-Tools is built with it). Not in BLFS.
+name=volk
+version=1.4.363.0
+release=1
+description="Vulkan meta-loader (build-time header library)"
+url=https://github.com/zeux/volk
+license=MIT
+groups=(graphics)
+source=(volk-$version.tar.gz::https://github.com/zeux/volk/archive/vulkan-sdk-$version.tar.gz)
+sha256=(1547d8d74395d4048fb3f4a6313da56db626e89b55db238d0d7e8944c8a645f3)
+depends=(vulkan-headers)
+makedepends=(cmake ninja)
+
+build() {
+  cmake -B build -G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release \
+        -D VOLK_INSTALL=ON -D VOLK_HEADERS_ONLY=OFF -D CMAKE_POSITION_INDEPENDENT_CODE=ON -W no-dev
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

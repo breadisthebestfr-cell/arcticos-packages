@@ -1,0 +1,30 @@
+# BLFS 13.1: mpv (video player; Haruna is its KDE window)
+name=mpv
+version=0.41.0
+release=1
+description="Video player (command line and library)"
+url=https://mpv.io
+license="GPL-2.0-or-later"
+groups=(media)
+source=(mpv-$version.tar.gz::https://github.com/mpv-player/mpv/archive/v$version/mpv-$version.tar.gz)
+sha256=(ee21092a5ee427353392360929dc64645c54479aefdb5babc5cfbb5fad626209)
+md5=(fa40a0fedeaf0a77127e238a39b9d4c4)
+depends=(alsa-lib ffmpeg libass libplacebo mesa pulseaudio pipewire libjpeg-turbo libva luajit uchardet vulkan-loader wayland libxkbcommon libdisplay-info hicolor-icon-theme)
+makedepends=(meson ninja wayland-protocols)
+
+# ArcticOS: -D x11=disabled instead of the book's -D x11=enabled. The
+# desktop is Wayland-only (Plasma), where mpv draws natively; mpv's X11
+# output would need two more X libraries (libXpresent, libXScrnSaver).
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr       \
+              --buildtype=release \
+              -D x11=disabled     \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

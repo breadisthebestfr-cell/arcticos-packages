@@ -1,0 +1,16 @@
+# MLFS 13.1, 8.56 Flit-Core
+name=flit-core
+version=4.0.2
+release=1
+description="Python packaging backend (flit_core)"
+license="BSD-3-Clause"
+groups=(base)
+source=(https://pypi.org/packages/source/f/flit-core/flit_core-$version.tar.gz)
+sha256=(b6929defd93884b584d7c87829e0e7b5c26ed6be17b0b873979019314aa841c8)
+depends=(python )
+
+build() { pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD; }
+package() {
+  pip3 install --no-index --find-links dist --no-deps --ignore-installed \
+               --root="$PKG" --no-warn-script-location flit_core
+}

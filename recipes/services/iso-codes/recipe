@@ -1,0 +1,29 @@
+# BLFS 13.1: ISO Codes (names of countries, languages and currencies in many
+# languages; used by region/language settings)
+name=iso-codes
+version=4.20.1
+release=1
+description="Lists of country, language and currency names (ISO standards)"
+url=https://salsa.debian.org/iso-codes-team/iso-codes
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://salsa.debian.org/iso-codes-team/iso-codes/-/archive/v$version/iso-codes-v$version.tar.gz)
+sha256=(2d7d9f6084ab9ce6c534ce71a3dd5144b6e474f3c97616459a88f73f44a64bff)
+md5=(a8f16a62662ec13e55ca255a7c036ee3)
+depends=()
+makedepends=(meson ninja python gettext)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

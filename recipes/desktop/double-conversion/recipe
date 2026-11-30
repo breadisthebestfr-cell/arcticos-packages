@@ -1,0 +1,29 @@
+# BLFS 13.1: double-conversion (fast number <-> text conversion; Qt uses it)
+name=double-conversion
+version=3.4.0
+release=1
+description="Binary-decimal and decimal-binary conversion routines"
+url=https://github.com/google/double-conversion
+license="BSD-3-Clause"
+groups=(desktop)
+source=(https://github.com/google/double-conversion/archive/v$version/double-conversion-$version.tar.gz)
+sha256=(42fd4d980ea86426e457b24bdfa835a6f5ad9517ddb01cdb42b99ab9c8dd5dc9)
+md5=(cb2e555c32614f680ba928e962dda9be)
+depends=(glibc gcc)
+makedepends=(cmake)
+
+# ArcticOS: BUILD_TESTING=OFF (the book builds the tests; they aren't run here)
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_POLICY_VERSION_MINIMUM=3.5 \
+        -D BUILD_SHARED_LIBS=ON             \
+        -D BUILD_TESTING=OFF                \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

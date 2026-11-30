@@ -1,0 +1,27 @@
+# BLFS 13.1: Polkit-Qt (lets KDE settings ask polkit for admin rights)
+name=polkit-qt-1
+version=0.201.1
+release=1
+description="Qt wrapper around polkit"
+url=https://invent.kde.org/libraries/polkit-qt-1
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/polkit-qt-1/polkit-qt-1-$version.tar.xz)
+sha256=(95d8e2cae530c546d9437459deb8a1bea38d572f0f9772cc2860dc143637f256)
+md5=(0b255fb033de543c3010ebec33f4d233)
+depends=(qtbase polkit glib)
+makedepends=(cmake)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D QT_MAJOR_VERSION=6        \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

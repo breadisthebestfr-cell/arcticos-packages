@@ -1,0 +1,29 @@
+# BLFS 13.1 "Qt6", one module (qtwebchannel) of Qt 6.12.1. ArcticOS: Qt is built per
+# module (not the book's single qt-everywhere tarball) so an update only
+# rebuilds what changed, and installed in /usr (not /opt/qt6) like any other
+# library; the paths come from qtbase's settings.
+name=qtwebchannel
+version=6.12.1
+release=1
+description="Qt WebChannel (connects web pages to Qt; QtWebEngine needs it)"
+url=https://www.qt.io
+license="LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+groups=(qt)
+source=(https://download.qt.io/official_releases/qt/${version%.*}/$version/submodules/qtwebchannel-everywhere-src-$version.tar.xz)
+sha256=(1bbaf9a23f807f3d1dd749b85bd9c145e8ee9ca9361e00b2321897904209d09e)
+md5=(a25e36a092129484492e7536a21cfdd1)
+depends=(qtbase qtdeclarative qtwebsockets)
+makedepends=(cmake ninja)
+
+build() {
+  cmake -B build -G Ninja -D QT_BUILD_EXAMPLES=OFF -D QT_GENERATE_SBOM=OFF
+  cmake --build build
+}
+package() {
+  DESTDIR="$PKG" cmake --install build
+  # the tools users run get a "6" name in /usr/bin (qmake6, ...), as on Arch
+  if [[ -f build/user_facing_tool_links.txt ]]; then
+    (cd "$PKG" && while read -r _line; do [[ -z $_line ]] || ln -s $_line; done < "$S"/build/user_facing_tool_links.txt)
+  fi
+  find "$PKG"/usr/lib -name '*.prl' -exec sed -i -e '/^QMAKE_PRL_BUILD_DIR/d' {} \;
+}

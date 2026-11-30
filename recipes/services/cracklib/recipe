@@ -1,0 +1,39 @@
+# BLFS 13.1: CrackLib (rejects easy-to-guess passwords using a word list;
+# libpwquality builds on it)
+name=cracklib
+version=2.10.3
+release=1
+description="Password checking library with a dictionary of weak passwords"
+url=https://github.com/cracklib/cracklib
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://github.com/cracklib/cracklib/releases/download/v$version/cracklib-$version.tar.xz
+        https://github.com/cracklib/cracklib/releases/download/v$version/cracklib-words-$version.xz)
+sha256=(1d1b83676b5673051b9373e1ca0db81c1fa88faf9a195a3c1af984fd9c250d66
+        b3d1e0e0ae9bc7ffed65c0042d7c68bdb903368aa6b918f94572453c6ea874dc)
+md5=(e8ea2b86de774fc09fdd0f2829680b19
+     f27804022dbf2682a7f7c353317f9a53)
+depends=(glibc zlib)
+
+# ArcticOS: no Python module (--without-python; nothing in ArcticOS uses it).
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --without-python \
+              --with-default-dict=/usr/lib/cracklib/pw_dict
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # the book's word list + dictionary, made with the tools just built.
+  # ArcticOS: the extra words file holds the ArcticOS host name ("arcticos")
+  # instead of the build machine's $(hostname).
+  install -v -d "$PKG"/usr/share/dict "$PKG"/usr/lib/cracklib
+  xzcat "$SRCDIR"/cracklib-words-$version.xz > "$PKG"/usr/share/dict/cracklib-words
+  ln -v -sf cracklib-words "$PKG"/usr/share/dict/words
+  echo arcticos > "$PKG"/usr/share/dict/cracklib-extra-words
+  cat "$PKG"/usr/share/dict/cracklib-{,extra-}words | \
+    LD_LIBRARY_PATH="$PKG"/usr/lib "$PKG"/usr/sbin/cracklib-format | \
+    LD_LIBRARY_PATH="$PKG"/usr/lib "$PKG"/usr/sbin/cracklib-packer "$PKG"/usr/lib/cracklib/pw_dict
+  test -s "$PKG"/usr/lib/cracklib/pw_dict.pwd
+}

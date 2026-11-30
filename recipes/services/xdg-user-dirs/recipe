@@ -1,0 +1,28 @@
+# BLFS 13.1: xdg-user-dirs (makes the usual Desktop, Documents, Downloads,
+# Music, Pictures, Videos folders in each home, in the user's language)
+name=xdg-user-dirs
+version=0.20
+release=1
+description="Manages the well-known user folders (Documents, Downloads, ...)"
+url=https://www.freedesktop.org/wiki/Software/xdg-user-dirs/
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://gitlab.freedesktop.org/xdg/xdg-user-dirs/-/archive/v$version/xdg-user-dirs-v$version.tar.gz)
+sha256=(988d3f3274cb2b69796ace22ddbb0abfc2c0157fff65258045f055cfba024d6e)
+md5=(a80c6f2cc9fd3d9870fcda76d73ce3e6)
+depends=(glibc)
+makedepends=(meson ninja gettext)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr       \
+              --buildtype=release \
+              -D docs=false       \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

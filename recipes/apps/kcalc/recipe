@@ -1,0 +1,31 @@
+# KDE Gear 26.08.3: KCalc (not in BLFS 13.1). The calculator; uses GMP,
+# MPFR and MPC (already in the base system) for exact math.
+name=kcalc
+version=26.08.3
+release=1
+description="KDE scientific calculator"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kcalc-$version.tar.xz)
+sha256=(234817c21817d604da78e204bd040027a7dad390bd67ecd38cd819135f6d7736)
+depends=(kcoreaddons kcrash kcolorscheme kconfig kconfigwidgets kguiaddons ki18n kiconthemes knotifications kxmlgui gmp mpfr mpc)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

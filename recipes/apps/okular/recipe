@@ -1,0 +1,35 @@
+# BLFS 13.1 "okular", with KDE Gear 26.08.3 (the book has 26.04.3).
+# The document viewer (PDF, comics, XPS, images, Mobipocket, FictionBook,
+# plain text; PDF needs Poppler). ArcticOS: the same optional
+# formats as the book are skipped (Discount, DjVuLibre, EPub, LibSpectre,
+# LibZip); Mobipocket support is on via kdegraphics-mobipocket.
+name=okular
+version=26.08.3
+release=1
+description="KDE document viewer"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/okular-$version.tar.xz)
+sha256=(8db527297b4e6aa17b3063739f8e1a4fe206691428ffc4ff544053e111187412)
+depends=(karchive kbookmarks kcompletion kconfig kconfigwidgets kcoreaddons ki18n kio threadweaver kwindowsystem kxmlgui kiconthemes kparts kcolorscheme kcrash ktextwidgets kwidgetsaddons kwallet purpose qtspeech qtsvg phonon poppler libkexiv2 kdegraphics-mobipocket freetype tiff zlib)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D FORCE_NOT_REQUIRED_DEPENDENCIES='Discount;DjVuLibre;EPub;LibSpectre;LibZip' \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

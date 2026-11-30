@@ -1,0 +1,24 @@
+# xdg-dbus-proxy (not in BLFS 13.1). Filters what a Flatpak app may say on
+# D-Bus; Flatpak starts it for every sandboxed app.
+name=xdg-dbus-proxy
+version=0.1.9
+release=1
+description="D-Bus filtering proxy for Flatpak sandboxes"
+url=https://github.com/flatpak/xdg-dbus-proxy
+license="LGPL-2.1-or-later"
+groups=(apps)
+source=(https://github.com/flatpak/xdg-dbus-proxy/releases/download/$version/xdg-dbus-proxy-$version.tar.xz)
+sha256=(5450dda586ec3bb3ca709d311e845487883faa3b09cf562608d7e84f4311dced)
+depends=(glib)
+makedepends=(meson ninja libxslt)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release -D tests=false ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

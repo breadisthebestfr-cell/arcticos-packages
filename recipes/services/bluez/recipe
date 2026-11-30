@@ -1,0 +1,47 @@
+# BLFS 13.1: BlueZ (the Bluetooth service: pairing, mice, keyboards, game
+# controllers, headphones; Plasma's Bluetooth applet talks to it)
+name=bluez
+version=5.87
+release=1
+description="Linux Bluetooth protocol stack (bluetoothd, obexd, bluetoothctl)"
+url=https://www.bluez.org
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(services)
+source=(https://www.kernel.org/pub/linux/bluetooth/bluez-$version.tar.xz)
+sha256=(26bdcf2cebd7310c6f598850606b037ef0c515fe6608ebc54d22c50c4c32b35f)
+md5=(6c6f8445ec3d2fa3cc570a671ccea9fa)
+depends=(glib dbus libical readline systemd alsa-lib)
+
+# ArcticOS: --disable-manpages (docutils isn't in ArcticOS) and
+# --disable-cups (no printing system).
+build() {
+  ./configure --prefix=/usr         \
+              --sysconfdir=/etc     \
+              --localstatedir=/var  \
+              --enable-library      \
+              --disable-manpages    \
+              --disable-cups
+  make
+}
+check() {
+  make check
+}
+package() {
+  make DESTDIR="$PKG" install
+  ln -svf ../libexec/bluetooth/bluetoothd "$PKG"/usr/sbin
+  install -v -dm555 "$PKG"/etc/bluetooth
+  install -v -m644 src/main.conf "$PKG"/etc/bluetooth/main.conf
+  install -v -dm755 "$PKG"/usr/share/doc/bluez-$version
+  install -v -m644 doc/*.txt "$PKG"/usr/share/doc/bluez-$version
+
+  # = systemctl enable bluetooth (starts when a Bluetooth adapter appears)
+  local s=/usr/lib/systemd/system
+  test -f "$PKG"$s/bluetooth.service
+  install -d "$PKG"/etc/systemd/system/bluetooth.target.wants
+  ln -s $s/bluetooth.service "$PKG"/etc/systemd/system/bluetooth.target.wants/bluetooth.service
+  ln -s $s/bluetooth.service "$PKG"/etc/systemd/system/dbus-org.bluez.service
+  # = systemctl enable --global obex (file transfer, for every user)
+  test -f "$PKG"/usr/lib/systemd/user/obex.service
+  install -d "$PKG"/etc/systemd/user
+  ln -s /usr/lib/systemd/user/obex.service "$PKG"/etc/systemd/user/dbus-org.bluez.obex.service
+}

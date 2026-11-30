@@ -1,0 +1,20 @@
+# BLFS: SPIRV-Tools (SPIR-V optimizer/validator; glslang uses it)
+name=spirv-tools
+version=1.4.363.0
+release=1
+description="SPIR-V tools: optimizer, validator, assembler"
+url=https://github.com/KhronosGroup/SPIRV-Tools
+license=Apache-2.0
+groups=(graphics)
+source=(SPIRV-Tools-$version.tar.gz::https://github.com/KhronosGroup/SPIRV-Tools/archive/vulkan-sdk-$version.tar.gz)
+sha256=(e6c83a215538fbfd265ccf398d3877985055df1273dbed73912bd05307664688)
+depends=(glibc gcc)
+makedepends=(cmake ninja python spirv-headers)
+
+build() {
+  cmake -B build -G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release \
+        -D SPIRV_WERROR=OFF -D BUILD_SHARED_LIBS=ON -D SPIRV_TOOLS_BUILD_STATIC=OFF \
+        -D SPIRV-Headers_SOURCE_DIR=/usr -D SPIRV_SKIP_TESTS=ON -W no-dev
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

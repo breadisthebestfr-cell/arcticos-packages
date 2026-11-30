@@ -1,0 +1,4 @@
+# ArcticOS defaults (arcticos-look): the ArcticOS Plasma style (frosted top
+# bar and dock). A user's own ~/.config/plasmarc wins.
+[Theme]
+name=arcticos

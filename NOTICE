@@ -1,0 +1,27 @@
+ArcticOS
+Copyright (C) 2026 breadisthebestfr-cell
+
+ArcticOS's own work is free software: frost (the package manager), the
+recipes (build instructions), and the arcticos-* packages (the look and
+themes, the login screen, the boot animation, the boot menu theme, the
+sounds, the update notifier, the system settings). You can redistribute it
+and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License,
+or (at your option) any later version. It is distributed WITHOUT ANY
+WARRANTY. The full licence is in the file COPYING.
+
+Everything else in ArcticOS (the Linux kernel, KDE Plasma, Firefox and the
+other programs) is the work of its own authors under its own licence. Each
+package names its licence; the original sources are published next to the
+packages. The wallpaper photos belong to their photographers (see
+/usr/share/arcticos/CREDITS).
+
+The name and the logo
+---------------------
+The name "ArcticOS" and the ArcticOS logo (the six-armed snowflake) are NOT
+covered by the GPL or by any other licence: all rights reserved.
+- You may say that your work is "based on ArcticOS".
+- A modified or redistributed system must use its own name and its own logo,
+  and must not present itself as ArcticOS or as made by ArcticOS's author.
+- Unmodified packages from the ArcticOS package repository may be mirrored
+  as they are.

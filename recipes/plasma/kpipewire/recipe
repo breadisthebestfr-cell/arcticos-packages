@@ -1,0 +1,36 @@
+# BLFS 13.1 "Building Plasma" (kpipewire), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=kpipewire
+version=6.8.3
+release=1
+description="PipeWire screen-cast and recording helpers for Plasma"
+url=https://invent.kde.org/plasma/kpipewire
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kpipewire-$version.tar.xz)
+sha256=(6b3175c928322e2084f8c40e51c05c24e3823b05195ff6de7db27c130a19c12f)
+depends=(pipewire ffmpeg libva mesa libdrm libepoxy kcoreaddons ki18n qtdeclarative qtwayland wayland plasma-wayland-protocols)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# Records/streams the screen: FFmpeg encodes (VA-API on the AMD card).
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

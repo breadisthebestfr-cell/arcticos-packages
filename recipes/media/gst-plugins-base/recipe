@@ -1,0 +1,36 @@
+# BLFS 13.1: gst-plugins-base (GStreamer's basic plugins and helper
+# libraries). xdg-desktop-portal needs its gstreamer-pbutils library.
+name=gst-plugins-base
+version=1.28.6
+release=1
+description="GStreamer base plugins and libraries"
+url=https://gstreamer.freedesktop.org/
+license="LGPL-2.1-or-later"
+groups=(media)
+source=(https://gstreamer.freedesktop.org/src/gst-plugins-base/gst-plugins-base-$version.tar.xz)
+sha256=(0ba699c7c6c66f4ba640be78cb38a24715add9683f3e3a199f5369dc5a4f04ac)
+md5=(cd0b2bd13e8196d5bfb20459c12a5d9b)
+depends=(gstreamer glib alsa-lib libogg libvorbis opus iso-codes libgudev)
+makedepends=(meson ninja python)
+
+# ArcticOS: no GObject introspection, docs, examples or tests. GL is off:
+# nothing in ArcticOS draws video through GStreamer (FFmpeg does that),
+# and it keeps the build from depending on whichever GL bits it finds.
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                   \
+        --prefix=/usr              \
+        --buildtype=release        \
+        --wrap-mode=nodownload     \
+        -D introspection=disabled  \
+        -D examples=disabled       \
+        -D tests=disabled          \
+        -D doc=disabled            \
+        -D gl=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

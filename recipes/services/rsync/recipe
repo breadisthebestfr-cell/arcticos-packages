@@ -1,0 +1,24 @@
+# BLFS 13.1: rsync (fast file copying; the installer copies the system with it)
+name=rsync
+version=3.5.0
+release=1
+description="Fast, incremental file copying"
+url=https://rsync.samba.org
+license="GPL-3.0-or-later"
+groups=(services)
+source=(https://www.samba.org/ftp/rsync/src/rsync-$version.tar.gz)
+sha256=(c7ffd1ef653e99540f661e47cb00b7f9cad1ee6b972399b16f93d672656e0d33)
+md5=(418db7651d1acf55364b0834234dbbfb)
+depends=(glibc popt zlib zstd lz4 openssl acl attr)
+
+# (no rsyncd user: ArcticOS doesn't run rsync as a server)
+build() {
+  ./configure --prefix=/usr    \
+              --disable-xxhash \
+              --without-included-zlib
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+}

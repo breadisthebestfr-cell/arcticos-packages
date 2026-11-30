@@ -1,0 +1,34 @@
+# BLFS 13.1 "Building Plasma" (kactivitymanagerd), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=kactivitymanagerd
+version=6.8.3
+release=1
+description="Activity manager service"
+url=https://invent.kde.org/plasma/kactivitymanagerd
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kactivitymanagerd-$version.tar.xz)
+sha256=(ace8726d6a3f95769dd3c8614d4c0a432ce756bd60ab12584b2d13280db471f1)
+depends=(kconfig kcoreaddons kcrash kdbusaddons kglobalaccel ki18n kio kxmlgui qtbase)
+makedepends=(cmake extra-cmake-modules qttools boost)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

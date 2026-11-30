@@ -1,0 +1,20 @@
+# BLFS 13.1: mtdev (multitouch event translation; libinput needs it)
+name=mtdev
+version=1.1.7
+release=1
+description="Multitouch protocol translation library"
+url=https://bitmath.org/code/mtdev/
+license="MIT"
+groups=(desktop)
+source=(https://bitmath.org/code/mtdev/mtdev-$version.tar.bz2)
+sha256=(a107adad2101fecac54ac7f9f0e0a0dd155d954193da55c2340c97f2ff1d814e)
+md5=(483ed7fdf7c1e7b7375c05a62848cce7)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

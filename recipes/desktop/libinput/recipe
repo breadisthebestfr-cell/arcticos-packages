@@ -1,0 +1,30 @@
+# BLFS 13.1: libinput (mouse, touchpad, keyboard and tablet handling for KWin)
+name=libinput
+version=1.31.3
+release=1
+description="Input device handling library for Wayland compositors"
+url=https://gitlab.freedesktop.org/libinput/libinput
+license="MIT"
+groups=(desktop)
+source=(https://gitlab.freedesktop.org/libinput/libinput/-/archive/$version/libinput-$version.tar.gz)
+sha256=(b6749bf6f1890f6631c0a70a027c35fec9d2e096a39f720548896e41474a9854)
+md5=(022aa3838b0cf8b932c0e4a4dbeac150)
+depends=(glibc libevdev mtdev systemd)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup ..              \
+        --prefix=/usr         \
+        --buildtype=release   \
+        -D debug-gui=false    \
+        -D tests=false        \
+        -D libwacom=false     \
+        -D udev-dir=/usr/lib/udev
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

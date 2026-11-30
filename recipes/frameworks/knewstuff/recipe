@@ -1,0 +1,34 @@
+# BLFS 13.1 "KDE Frameworks" (knewstuff), version 6.32.0. Built like the book's
+# loop over all frameworks, one recipe each. ArcticOS: installed in /usr
+# (KF6_PREFIX=/usr, the book's first choice), so with Qt in /usr no extra
+# profile settings are needed.
+name=knewstuff
+version=6.32.0
+release=1
+description="Get New Stuff downloads (themes, widgets)"
+url=https://develop.kde.org/products/frameworks/
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/frameworks/${version%.*}/knewstuff-$version.tar.xz)
+sha256=(91ee15856bb831d1f4022fb45c8b29b15be6e9330bbc8447fadeee9d6f16ab27)
+depends=(attica karchive kio kirigami kpackage syndication)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_PYTHON_BINDINGS=OFF        \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

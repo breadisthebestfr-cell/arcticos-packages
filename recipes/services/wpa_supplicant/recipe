@@ -1,0 +1,72 @@
+# BLFS 13.1: WPA Supplicant (joins Wi-Fi networks; NetworkManager drives it
+# over D-Bus, so it isn't configured or enabled by itself)
+name=wpa_supplicant
+version=2.12
+release=1
+description="Wi-Fi (WPA/WPA2/WPA3) client"
+url=https://w1.fi/wpa_supplicant/
+license="BSD-3-Clause"
+groups=(services)
+source=(https://w1.fi/releases/wpa_supplicant-$version.tar.gz)
+sha256=(08e23937e16d0155e55cab2b51f51fbe10d80a1aa91c4e15442645059b737ef6)
+md5=(3f1af56655ebca941d2035358331bbc9)
+depends=(glibc openssl libnl dbus readline)
+
+# The book's build configuration plus its NetworkManager (D-Bus) part.
+# ArcticOS: also CONFIG_SAE (WPA3 Personal, what newer routers use) and
+# CONFIG_OWE (WPA3 "Enhanced Open" for open hotspots), as Arch does.
+prepare() {
+  cat > wpa_supplicant/.config << "END"
+CONFIG_BACKEND=file
+CONFIG_CTRL_IFACE=y
+CONFIG_DEBUG_FILE=y
+CONFIG_DEBUG_SYSLOG=y
+CONFIG_DEBUG_SYSLOG_FACILITY=LOG_DAEMON
+CONFIG_DRIVER_NL80211=y
+CONFIG_DRIVER_WEXT=y
+CONFIG_DRIVER_WIRED=y
+CONFIG_EAP_GTC=y
+CONFIG_EAP_LEAP=y
+CONFIG_EAP_MD5=y
+CONFIG_EAP_MSCHAPV2=y
+CONFIG_EAP_OTP=y
+CONFIG_EAP_PEAP=y
+CONFIG_EAP_TLS=y
+CONFIG_EAP_TTLS=y
+CONFIG_IEEE8021X_EAPOL=y
+CONFIG_IPV6=y
+CONFIG_LIBNL32=y
+CONFIG_PEERKEY=y
+CONFIG_PKCS12=y
+CONFIG_READLINE=y
+CONFIG_SMARTCARD=y
+CONFIG_WPS=y
+CFLAGS += -I/usr/include/libnl3
+END
+  cat >> wpa_supplicant/.config << "END"
+CONFIG_CTRL_IFACE_DBUS=y
+CONFIG_CTRL_IFACE_DBUS_NEW=y
+CONFIG_CTRL_IFACE_DBUS_INTRO=y
+END
+  cat >> wpa_supplicant/.config << "END"
+CONFIG_SAE=y
+CONFIG_OWE=y
+END
+}
+build() {
+  cd wpa_supplicant
+  make BINDIR=/usr/sbin LIBDIR=/usr/lib
+}
+package() {
+  cd wpa_supplicant
+  install -v -d "$PKG"/usr/sbin "$PKG"/usr/lib/systemd/system \
+                "$PKG"/usr/share/dbus-1/system-services "$PKG"/etc/dbus-1/system.d
+  install -v -m755 wpa_{cli,passphrase,supplicant} "$PKG"/usr/sbin/
+  install -v -m644 doc/docbook/wpa_supplicant.conf.5 "$PKG"/usr/share/man/man5/
+  install -v -m644 doc/docbook/wpa_{cli,passphrase,supplicant}.8 "$PKG"/usr/share/man/man8/
+  install -v -m644 systemd/*.service "$PKG"/usr/lib/systemd/system/
+  install -v -m644 dbus/fi.w1.wpa_supplicant1.service \
+                   "$PKG"/usr/share/dbus-1/system-services/
+  install -v -m644 dbus/dbus-wpa_supplicant.conf \
+                   "$PKG"/etc/dbus-1/system.d/wpa_supplicant.conf
+}

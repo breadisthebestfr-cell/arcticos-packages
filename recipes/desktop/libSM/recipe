@@ -1,0 +1,21 @@
+# BLFS 13.1: libSM (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libSM
+version=1.2.6
+release=1
+description="X Session Management library"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libSM-$version.tar.xz)
+sha256=(be7c0abdb15cbfd29ac62573c1c82e877f9d4047ad15321e7ea97d1e43d835be)
+md5=(3aeeea05091db1c69e6f768e0950a431)
+depends=(glibc libICE util-linux)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libSM-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

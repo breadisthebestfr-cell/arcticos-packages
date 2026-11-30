@@ -1,0 +1,29 @@
+# BLFS: libdrm (talks to the kernel's graphics drivers; 64 + 32-bit)
+name=libdrm
+version=2.4.134
+release=1
+description="Direct Rendering Manager userspace library (64 + 32-bit)"
+url=https://dri.freedesktop.org
+license=MIT
+groups=(graphics)
+source=(https://dri.freedesktop.org/libdrm/libdrm-$version.tar.xz)
+sha256=(ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95)
+depends=(glibc systemd)
+makedepends=(meson ninja)
+
+# ArcticOS: only the AMD (amdgpu, radeon) helpers; everything else off on
+# purpose, so later rebuilds can't silently pick up extra drivers.
+_opts=(--buildtype=release -D auto_features=disabled -D udev=true
+       -D amdgpu=enabled -D radeon=enabled -D tests=false
+       -D install-test-programs=false -D man-pages=disabled -D valgrind=disabled)
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}"
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  meson setup build32 --prefix=/usr --cross-file=lib32 "${_opts[@]}"
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

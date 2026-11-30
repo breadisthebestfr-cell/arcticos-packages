@@ -1,0 +1,20 @@
+# BLFS: glslang (GLSL -> SPIR-V shader compiler; Mesa's AMD Vulkan driver needs glslangValidator to build)
+name=glslang
+version=1.4.363.0
+release=1
+description="Khronos GLSL/HLSL to SPIR-V compiler"
+url=https://github.com/KhronosGroup/glslang
+license="BSD-3-Clause AND Apache-2.0"
+groups=(graphics)
+source=(glslang-$version.tar.gz::https://github.com/KhronosGroup/glslang/archive/vulkan-sdk-$version.tar.gz)
+sha256=(cda24ec765e6d2845d106b7caa593f34127195a88524cf87821ff0088fb6edec)
+depends=(glibc gcc spirv-tools)
+makedepends=(cmake ninja python spirv-headers)
+
+build() {
+  cmake -B build -G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release \
+        -D ALLOW_EXTERNAL_SPIRV_TOOLS=ON -D BUILD_SHARED_LIBS=ON \
+        -D GLSLANG_TESTS=OFF -D ENABLE_OPT=ON -W no-dev
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

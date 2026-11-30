@@ -1,0 +1,21 @@
+# BLFS 13.1: URI (Perl module; KDocTools, which builds KDE's help pages, needs it)
+name=perl-uri
+version=5.35
+release=1
+description="Uniform Resource Identifiers for Perl"
+url=https://metacpan.org/dist/URI
+license="Artistic-1.0-Perl OR GPL-1.0-or-later"
+groups=(desktop)
+source=(https://www.cpan.org/authors/id/O/OA/OALDERS/URI-$version.tar.gz)
+sha256=(89648964ce5ae006726951f42f718576fbefe9e98a41bd2212d57386163092d2)
+md5=(77df061af47e25e3c53d18bd2d562ad8)
+depends=(perl perl-mime-base32)
+
+build() {
+  perl Makefile.PL
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  find "$PKG" -name perllocal.pod -delete
+}

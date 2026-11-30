@@ -1,0 +1,66 @@
+# BLFS 13.1: librsvg, SVG drawing. B11 part 3: LACT's window shows SVG
+# pictures through gdk-pixbuf, which can only read SVG files with
+# librsvg's loader (found in the practice VM: "Unrecognized image file
+# format", LACT closed). The BLFS GTK 4 page lists it as required.
+# Written in Rust. The book downloads its Rust libraries during the build;
+# ArcticOS: every crate in librsvg's Cargo.lock is a pinned source here
+# (crates.txt, made with scripts/cargo-crates.py, SHA-256 from Cargo.lock),
+# and the build is offline, as in the lact recipe.
+# ArcticOS: no introspection, no Vala bindings, no docs, no tests (as
+# graphene/GTK 4 here). The gdk-pixbuf SVG loader is built; frost's
+# "image loaders" hook adds it to gdk-pixbuf's loader list.
+name=librsvg
+version=2.62.3
+release=1
+description="SVG drawing library, and gdk-pixbuf's SVG loader"
+url=https://gitlab.gnome.org/GNOME/librsvg
+license="LGPL-2.1-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/librsvg/${version%.*}/librsvg-$version.tar.xz)
+sha256=(7eb449b2722a768021356f66dfee3202c229b54ed4e6a70ce40c090e97ff16f2)
+md5=(bf6d56ffe4cfa5426cf1a67bcabdf5ce)
+while read -r _n _v _s; do
+  source+=("$_n-$_v.crate::https://static.crates.io/crates/$_n/$_n-$_v.crate")
+  sha256+=("$_s")
+  md5+=(-)
+done < "$(dirname "${BASH_SOURCE[0]}")/crates.txt"
+unset _n _v _s
+depends=(glibc gcc cairo pango glib gdk-pixbuf freetype harfbuzz fontconfig libxml2 dav1d)
+makedepends=(meson ninja rust cargo-c pkgconf)
+
+prepare() {
+  local V=$PWD/vendor f d
+  mkdir "$V"
+  for f in "$SRCDIR"/*.crate; do
+    tar -xzf "$f" -C "$V"
+    d=$(basename "$f" .crate)
+    [[ -f $V/$d/Cargo.toml ]]
+    printf '{"files":{},"package":"%s"}' "$(sha256sum "$f" | cut -d' ' -f1)" \
+      > "$V/$d/.cargo-checksum.json"
+  done
+  mkdir -p .cargo-home
+  cat > .cargo-home/config.toml << END
+[source.crates-io]
+replace-with = "vendored"
+[source.vendored]
+directory = "$V"
+[net]
+offline = true
+END
+}
+build() {
+  export CARGO_HOME=$PWD/.cargo-home
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release \
+              -D introspection=disabled -D vala=disabled \
+              -D docs=disabled -D tests=false \
+              -D pixbuf=enabled -D pixbuf-loader=enabled -D avif=enabled ..
+  ninja
+}
+package() {
+  export CARGO_HOME=$PWD/.cargo-home
+  cd build
+  DESTDIR="$PKG" ninja install
+  ls "$PKG"/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader*svg*.so
+}

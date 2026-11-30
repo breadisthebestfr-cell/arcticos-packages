@@ -1,0 +1,38 @@
+# BLFS 13.1 "KDE Frameworks" (prison), version 6.32.0. Built like the book's
+# loop over all frameworks, one recipe each. ArcticOS: installed in /usr
+# (KF6_PREFIX=/usr, the book's first choice), so with Qt in /usr no extra
+# profile settings are needed.
+# Release 2 (B8d): with Qt Multimedia, so the barcode scanner (KF6::PrisonScanner, Spectacle) is built.
+name=prison
+version=6.32.0
+release=2
+description="Barcodes and QR codes"
+url=https://develop.kde.org/products/frameworks/
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/frameworks/${version%.*}/prison-$version.tar.xz)
+sha256=(13d904f7514ffe32e49fe09a2b5e10125f825d42c26ee52294c15ce1bfab3970)
+depends=(libqrencode libdmtx zxing-cpp qtdeclarative qtmultimedia)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# Release 1 (B8c) had WITH_MULTIMEDIA=OFF (no QtMultimedia yet); release 2
+# turns the camera barcode scanner back on (upstream's default).
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_PYTHON_BINDINGS=OFF        \
+        -D WITH_MULTIMEDIA=ON               \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

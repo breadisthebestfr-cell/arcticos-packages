@@ -1,0 +1,51 @@
+# BLFS 13.1: AccountsService (user list with names and pictures; the login
+# screen and Plasma's Users settings use it)
+name=accountsservice
+version=26.27.3
+release=1
+description="D-Bus service for querying and changing user accounts"
+url=https://www.freedesktop.org/wiki/Software/AccountsService/
+license="GPL-3.0-or-later"
+groups=(services)
+source=(https://gitlab.freedesktop.org/accountsservice/accountsservice/-/archive/$version/accountsservice-$version.tar.bz2)
+sha256=(77e26080fd644df3e339fef561bb77f901e43557dc73e620afb6c10789b9a9e8)
+md5=(61f56055b9d4564ad29bab799222e386)
+depends=(glib polkit systemd shadow libxcrypt)
+makedepends=(meson ninja python)
+
+prepare() {
+  # ArcticOS: frost unpacks into a folder named "src", but this script reads
+  # the version from the folder name (accountsservice-<version>); give it
+  # the version directly.
+  printf '#!/bin/sh\necho %s\n' "$version" > generate-version.sh
+  sed -i '/^SIMULATED_SYSTEM_LOCALE/s/en_IE.UTF-8/en_HK.iso88591/' tests/test-daemon.py
+}
+# ArcticOS: -D admin_group=wheel instead of the book's adm: on ArcticOS the
+# wheel group is the one that may use sudo, so those users are shown as
+# administrators. No GObject introspection or Vala (-D introspection=false
+# -D vapi=false). The book's polkit rule for adm isn't needed: polkit
+# already treats wheel as admin (see the polkit recipe).
+build() {
+  mkdir build
+  cd    build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release \
+        -D admin_group=wheel \
+        -D introspection=false \
+        -D vapi=false
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  # = systemctl enable accounts-daemon
+  test -f "$PKG"/usr/lib/systemd/system/accounts-daemon.service
+  install -d "$PKG"/etc/systemd/system/graphical.target.wants
+  ln -s /usr/lib/systemd/system/accounts-daemon.service \
+        "$PKG"/etc/systemd/system/graphical.target.wants/accounts-daemon.service
+}

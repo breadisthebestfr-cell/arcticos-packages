@@ -1,0 +1,23 @@
+# MLFS 13.1, 8.16 Flex
+name=flex
+version=2.6.4
+release=1
+description="Fast lexical analyser generator"
+license="BSD-2-Clause"
+groups=(base)
+source=(https://github.com/westes/flex/releases/download/v$version/flex-$version.tar.gz)
+sha256=(e87aae032bf07c26f85ac0ed3250998c37621d95f8bd748b31f15b33c45ee995)
+depends=(glibc m4)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/flex-$version
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  ln -sfv flex   "$PKG"/usr/bin/lex
+  ln -sfv flex.1 "$PKG"/usr/share/man/man1/lex.1
+}

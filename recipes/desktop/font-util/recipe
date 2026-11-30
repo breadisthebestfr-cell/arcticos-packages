@@ -1,0 +1,20 @@
+# BLFS 13.1: font-util (Xorg fonts helper; Xwayland's build reads its font paths)
+name=font-util
+version=1.4.2
+release=1
+description="X.Org font package build helpers"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/font/font-util-$version.tar.xz)
+sha256=(02e4f8afdcf03cc8372ca9c37aa104b1e36b47722dbc79531be08f0a4c622999)
+md5=(42ea8cc91549e43e9251ccbd664e7864)
+depends=()
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

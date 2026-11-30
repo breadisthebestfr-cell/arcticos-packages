@@ -1,0 +1,49 @@
+# Flatpak (not in BLFS 13.1). Installs sandboxed apps from Flathub; this is
+# how Steam, Discord and friends get installed (and what Discover shows).
+# ArcticOS: Flathub is set up as a system remote by shipping its official
+# .flatpakrepo file in /etc/flatpak/remotes.d (Flatpak adds it by itself).
+name=flatpak
+version=1.18.6
+release=1
+description="Sandboxed desktop app system (with Flathub preconfigured)"
+url=https://flatpak.org
+license="LGPL-2.1-or-later"
+groups=(apps)
+source=(https://github.com/flatpak/flatpak/releases/download/$version/flatpak-$version.tar.xz
+        flathub.flatpakrepo::https://dl.flathub.org/repo/flathub.flatpakrepo)
+sha256=(a822afacfc3a36196dbf7fa567f8d366114779564146903fceef0805b5147a14 3371dd250e61d9e1633630073fefda153cd4426f72f4afa0c3373ae2e8fea03a)
+depends=(glib libarchive curl libxml2 zstd systemd polkit fuse3 ostree json-glib appstream gdk-pixbuf libseccomp gpgme libcap libXau wayland bubblewrap xdg-dbus-proxy dbus)
+makedepends=(meson ninja bison wayland-protocols python-pyparsing libxslt docbook-xsl-nons)
+
+build() {
+  mkdir build
+  cd    build
+  # ArcticOS: the system's own bwrap and xdg-dbus-proxy (not the bundled
+  # copies); no introspection, API docs, dconf, parental controls (malcontent),
+  # SELinux or tests.
+  meson setup ..                                   \
+        --prefix=/usr                              \
+        --sysconfdir=/etc                          \
+        --localstatedir=/var                       \
+        --buildtype=release                        \
+        -D system_bubblewrap=/usr/bin/bwrap        \
+        -D system_dbus_proxy=/usr/bin/xdg-dbus-proxy \
+        -D gir=disabled                            \
+        -D gtkdoc=disabled                         \
+        -D docbook_docs=disabled                   \
+        -D dconf=disabled                          \
+        -D malcontent=disabled                     \
+        -D selinux_module=disabled                 \
+        -D systemd=enabled                         \
+        -D seccomp=enabled                         \
+        -D tests=false                             \
+        -D installed_tests=false                   \
+        --wrap-mode=nofallback
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  install -vDm644 "$SRCDIR"/flathub.flatpakrepo \
+                  "$PKG"/etc/flatpak/remotes.d/flathub.flatpakrepo
+}

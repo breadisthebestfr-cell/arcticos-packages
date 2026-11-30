@@ -1,0 +1,20 @@
+# BLFS 13.1: NASM (assembler; libjpeg-turbo's fast code needs it)
+name=nasm
+version=3.02
+release=1
+description="Netwide Assembler"
+url=https://www.nasm.us
+license="BSD-2-Clause"
+groups=(desktop)
+source=(https://www.nasm.us/pub/nasm/releasebuilds/$version/nasm-$version.tar.xz)
+sha256=(87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d)
+md5=(31ba022fff8de3065b5bc5ad5559188c)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

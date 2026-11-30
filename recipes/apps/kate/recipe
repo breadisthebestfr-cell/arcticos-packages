@@ -1,0 +1,34 @@
+# KDE Gear 26.08.3: Kate (not in BLFS 13.1). Text editor; also installs
+# KWrite (the simple editor). ArcticOS: the GPG plugin (needs gpgmepp) is
+# not built; the SQL plugin works without qtkeychain (passwords then aren't
+# remembered) unless plasma's qtkeychain is installed first.
+name=kate
+version=26.08.3
+release=1
+description="KDE advanced text editor (Kate and KWrite)"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later AND LGPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kate-$version.tar.xz)
+sha256=(e929ad9dd8aeebb9c6269dbde523b80a7aeedb853855eb326e28fc3f9e6d71c2)
+depends=(ktexteditor ki18n kcoreaddons kguiaddons kcrash kiconthemes kwindowsystem kwidgetsaddons kdbusaddons kuserfeedback knewstuff karchive kconfig kio kparts kxmlgui syntax-highlighting qtkeychain)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D CMAKE_DISABLE_FIND_PACKAGE_Gpgmepp=ON \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

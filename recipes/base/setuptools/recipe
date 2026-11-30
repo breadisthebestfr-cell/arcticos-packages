@@ -1,0 +1,16 @@
+# MLFS 13.1, 8.59 Setuptools
+name=setuptools
+version=84.0.0
+release=1
+description="Python setuptools"
+license="MIT"
+groups=(base)
+source=(https://pypi.org/packages/source/s/setuptools/setuptools-$version.tar.gz)
+sha256=(f4695c21257f0d9b537ec2692c941d02ee143b7cc1276941349a546573b2ef73)
+depends=(python wheel)
+
+build() { pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD; }
+package() {
+  pip3 install --no-index --find-links dist --no-deps --ignore-installed \
+               --root="$PKG" --no-warn-script-location setuptools
+}

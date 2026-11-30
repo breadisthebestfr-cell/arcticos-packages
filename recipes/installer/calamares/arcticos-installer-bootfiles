@@ -1,0 +1,19 @@
+#!/bin/bash
+# ArcticOS installer step, right after the system is copied (Calamares runs
+# it on the live system with the new system's folder):
+#   /usr/libexec/arcticos/installer-bootfiles /tmp/calamares-root-xxxx
+# Calamares copies with 'rsync --sparse', which leaves zeros at the end of a
+# file out as a "hole". The kernel file ends in zeros, and GRUB's btrfs
+# reader can't read past such a hole at the end ("premature end of file":
+# the installed PC wouldn't start; found by the B10 VM install test). So
+# the files GRUB loads are written again in full.
+set -euo pipefail
+T=${1:?usage: installer-bootfiles <new system folder>}
+T=${T%/}
+[[ -n $T && -d $T/boot && -e $T/etc/os-release ]] || { echo "not a system folder: $T" >&2; exit 1; }
+for f in "$T"/boot/vmlinuz-* "$T"/boot/initramfs-*.img; do
+  [[ -f $f ]] || continue
+  cp -a --sparse=never "$f" "$f.full"
+  mv -f "$f.full" "$f"
+  echo "written in full: ${f#$T}"
+done

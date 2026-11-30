@@ -1,0 +1,25 @@
+# BLFS 13.1: smartmontools (smartctl: disk health; Plasma warns when a disk
+# is failing, through plasma-disks)
+name=smartmontools
+version=7.5
+release=1
+description="Disk health monitoring tools (smartctl, smartd)"
+url=https://www.smartmontools.org
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://downloads.sourceforge.net/smartmontools/smartmontools-$version.tar.gz)
+sha256=(690b83ca331378da9ea0d9d61008c4b22dde391387b9bbad7f29387f2595f76e)
+md5=(38c38b0b82db7fc4906cdd50d15a7931)
+depends=(glibc gcc systemd libcap)
+
+# smartd (the background checker) is installed but not enabled; Plasma runs
+# smartctl itself.
+build() {
+  ./configure --prefix=/usr     \
+              --sysconfdir=/etc \
+              --docdir=/usr/share/doc/smartmontools-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

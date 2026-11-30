@@ -1,0 +1,50 @@
+# BLFS: Lua (small scripting language; WirePlumber's policy scripts are Lua)
+name=lua
+version=5.4.9
+release=1
+description="Lua scripting language and shared library"
+url=https://www.lua.org
+license=MIT
+groups=(audio)
+source=(https://www.lua.org/ftp/lua-$version.tar.gz)
+sha256=(2335b6c582a52654f94612bf10d2f4672805d05329aa6568b1d8cd9e5c6fb8e6)
+depends=(glibc readline)
+
+# ArcticOS: the shared library (liblua.so.5.4) is linked from Lua's own
+# objects instead of applying BLFS's shared-library patch.
+build() {
+  make -C src linux-readline MYCFLAGS="$CFLAGS -fPIC" MYLDFLAGS="$LDFLAGS"
+  cd src
+  gcc -shared $LDFLAGS -Wl,-soname,liblua.so.5.4 -o liblua.so.$version \
+      $(ar t liblua.a) -lm -ldl
+}
+check() { ./src/lua -e 'assert(2^10 == 1024); print(_VERSION)'; }
+package() {
+  make INSTALL_TOP="$PKG"/usr INSTALL_MAN="$PKG"/usr/share/man/man1 install
+  rm -v "$PKG"/usr/lib/liblua.a
+  install -vm755 src/liblua.so.$version "$PKG"/usr/lib/
+  ln -sv liblua.so.$version "$PKG"/usr/lib/liblua.so.5.4
+  ln -sv liblua.so.$version "$PKG"/usr/lib/liblua.so
+  install -vDm644 /dev/stdin "$PKG"/usr/lib/pkgconfig/lua.pc << EOF2
+V=${version%.*}
+R=$version
+prefix=/usr
+INSTALL_BIN=\${prefix}/bin
+INSTALL_INC=\${prefix}/include
+INSTALL_LIB=\${prefix}/lib
+INSTALL_MAN=\${prefix}/share/man/man1
+INSTALL_LMOD=\${prefix}/share/lua/\${V}
+INSTALL_CMOD=\${prefix}/lib/lua/\${V}
+exec_prefix=\${prefix}
+libdir=\${exec_prefix}/lib
+includedir=\${prefix}/include
+
+Name: Lua
+Description: An Extensible Extension Language
+Version: \${R}
+Requires:
+Libs: -L\${libdir} -llua -lm -ldl
+Cflags: -I\${includedir}
+EOF2
+  ln -sv lua.pc "$PKG"/usr/lib/pkgconfig/lua-5.4.pc
+}

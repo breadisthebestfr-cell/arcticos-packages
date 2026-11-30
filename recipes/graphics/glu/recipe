@@ -1,0 +1,28 @@
+# BLFS: GLU (old OpenGL utility library; mesa-demos, older games and native
+# Steam/Wine programs use it). 64 + 32-bit.
+name=glu
+version=9.0.3
+release=1
+description="OpenGL Utility library, libGLU (64 + 32-bit)"
+url=https://gitlab.freedesktop.org/mesa/glu
+license="SGI-B-2.0"
+groups=(graphics)
+source=(https://archive.mesa3d.org/glu/glu-$version.tar.xz)
+sha256=(bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f)
+depends=(glibc gcc libglvnd)
+makedepends=(meson ninja)
+
+_opts=(--buildtype=release -D gl_provider=glvnd)
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}"
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  rm -vf "$PKG"/usr/lib/libGLU.a
+  meson setup build32 --prefix=/usr --cross-file=lib32 "${_opts[@]}"
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+  rm -vf "$PKG"/usr/lib32/libGLU.a
+}

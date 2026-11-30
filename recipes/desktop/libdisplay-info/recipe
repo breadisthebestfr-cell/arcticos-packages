@@ -1,0 +1,24 @@
+# BLFS 13.1: libdisplay-info (reads what a monitor supports: modes, HDR, VRR)
+name=libdisplay-info
+version=0.4.0
+release=1
+description="EDID and DisplayID monitor information library"
+url=https://gitlab.freedesktop.org/emersion/libdisplay-info
+license="MIT"
+groups=(desktop)
+source=(https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/$version/downloads/libdisplay-info-$version.tar.xz)
+sha256=(43b180baa143e2035654759d84e2b2f5ee77d5fe817c423838c7fe59c0d68459)
+md5=(af9f07493bd5ff560a98b95ea4c5c129)
+depends=(glibc hwdata)
+makedepends=(meson ninja python)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

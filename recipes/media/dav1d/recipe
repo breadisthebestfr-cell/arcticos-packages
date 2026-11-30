@@ -1,0 +1,29 @@
+# BLFS 13.1: dav1d (fast AV1 video decoder: YouTube/Twitch AV1 streams and
+# AVIF pictures play on the CPU when the graphics card can't decode them)
+name=dav1d
+version=1.5.4
+release=1
+description="AV1 video decoder library"
+url=https://code.videolan.org/videolan/dav1d
+license="BSD-2-Clause"
+groups=(media)
+source=(https://code.videolan.org/videolan/dav1d/-/archive/$version/dav1d-$version.tar.gz)
+sha256=(a1d5b63d2d38ec9bd03acf643caa51fa22edd1e89c5a109c4807717216bbec07)
+md5=(af9b8fdb97f436a76b73425ed16b6239)
+depends=(glibc)
+makedepends=(meson ninja nasm)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release --wrap-mode=nofallback ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

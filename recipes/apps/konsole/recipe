@@ -1,0 +1,33 @@
+# BLFS 13.1 "konsole", with KDE Gear 26.08.3 (the book has 26.04.3).
+# The terminal. ArcticOS: the book's optional scrollbar patch is only for
+# non-Plasma desktops, so it is left out. Built with libssh (for the SSH
+# manager's ~/.ssh/config support) as upstream's default.
+name=konsole
+version=26.08.3
+release=1
+description="KDE terminal emulator"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/konsole-$version.tar.xz)
+sha256=(3189d1d048300fbe0628eab001b8ea11bfd6fe4fb6c0bbabc7c5aa0461dad430)
+depends=(kbookmarks kconfig kconfigwidgets kcoreaddons kcrash kguiaddons ki18n kiconthemes kio knewstuff knotifications knotifyconfig kparts kservice ktextwidgets kwidgetsaddons kwindowsystem kxmlgui kpty kdbusaddons kglobalaccel icu libssh libxkbcommon qtmultimedia)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

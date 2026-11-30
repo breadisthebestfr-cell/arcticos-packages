@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ArcticOS"
+            }
+        ],
+        "Category": "",
+        "Description": "The ArcticOS look: Arctic Light colours, frosted Kvantum controls, Klassy title bars, the ArcticOS Plasma style, Papirus icons, Bibata Ice cursor, a top bar and a floating dock",
+        "Id": "org.arcticos.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "ArcticOS",
+        "Version": "2"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;ArcticOS;",
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.36 Psmisc
+name=psmisc
+version=23.7
+release=1
+description="fuser, killall, pstree and friends"
+license="GPL-2.0-or-later"
+groups=(base)
+source=(https://sourceforge.net/projects/psmisc/files/psmisc/psmisc-$version.tar.xz)
+sha256=(58c55d9c1402474065adae669511c191de374b0871eec781239ab400b907c327)
+depends=(glibc ncurses)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

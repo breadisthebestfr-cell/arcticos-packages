@@ -1,0 +1,14 @@
+# ArcticOS (arcticos-updates): look for updates 5 minutes after starting the
+# PC and once a day (a day missed while the PC was off is made up at the
+# next start).
+[Unit]
+Description=Look for ArcticOS updates every day
+
+[Timer]
+OnBootSec=5min
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,25 @@
+# BLFS 13.1: libei (emulated input: lets screen sharing / remote desktop and
+# KDE Connect move the mouse and type on Wayland; KWin uses it)
+name=libei
+version=1.6.0
+release=1
+description="Library for emulated input (EI) on Wayland"
+url=https://gitlab.freedesktop.org/libinput/libei
+license="MIT"
+groups=(services)
+source=(https://gitlab.freedesktop.org/libinput/libei/-/archive/$version/libei-$version.tar.bz2)
+sha256=(5ed6078fa63afd554cc04b1001675615da0ed8fe23b80492ab63403140b5a830)
+md5=(08186470213bdba5a4e58d322368f31d)
+depends=(glibc systemd libevdev libxkbcommon)
+makedepends=(meson ninja python libxml2)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release -D tests=disabled ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

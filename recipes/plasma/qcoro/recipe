@@ -1,0 +1,31 @@
+# BLFS 13.1: qcoro (C++ coroutine helpers for Qt; used by plasma-workspace,
+# plasma-nm and powerdevil). Same version as the book.
+name=qcoro
+version=0.13.0
+release=1
+description="C++20 coroutine support for Qt"
+url=https://github.com/danvratil/qcoro
+license="MIT"
+groups=(plasma)
+source=(https://github.com/danvratil/qcoro/archive/v$version/qcoro-$version.tar.gz)
+sha256=(4bff7513c5c8e301b66308df05795043b1792ed16381a484e5c990171b8ff19e)
+md5=(1cc2b522b90d8d0842523f751e75c99b)
+depends=(qtbase qtdeclarative qtwebsockets)
+makedepends=(cmake)
+
+# ArcticOS: installed in /usr (the book's $QT6DIR; Qt is in /usr here)
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr  \
+        -D CMAKE_BUILD_TYPE=Release   \
+        -D BUILD_TESTING=OFF          \
+        -D QCORO_BUILD_EXAMPLES=OFF   \
+        -D BUILD_SHARED_LIBS=ON       \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

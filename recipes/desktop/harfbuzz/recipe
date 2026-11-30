@@ -1,0 +1,27 @@
+# BLFS 13.1: HarfBuzz (turns text into positioned glyphs; Qt needs it)
+name=harfbuzz
+version=14.3.1
+release=1
+description="Text shaping engine"
+url=https://harfbuzz.github.io
+license="MIT"
+groups=(desktop)
+source=(https://github.com/harfbuzz/harfbuzz/releases/download/$version/harfbuzz-$version.tar.xz)
+sha256=(9dae9538aae2ffdf70cec31f2c27bf68e2aaeeae3112688467697d5faf6194f7)
+md5=(4baccda978c92e5f27702ed8b3ceefa7)
+depends=(glibc gcc glib freetype graphite2 icu)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup ..             \
+        --prefix=/usr        \
+        --buildtype=release  \
+        -D graphite2=enabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

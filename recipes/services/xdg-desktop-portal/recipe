@@ -1,0 +1,33 @@
+# BLFS 13.1: xdg-desktop-portal (lets apps open file pickers, share the
+# screen, open links etc. through the desktop; needed by Flatpak apps,
+# Firefox, OBS, Discord screen sharing). Plasma's own backend is
+# xdg-desktop-portal-kde (plasma area).
+name=xdg-desktop-portal
+version=1.22.1
+release=1
+description="Desktop integration portal (D-Bus service)"
+url=https://github.com/flatpak/xdg-desktop-portal
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://github.com/flatpak/xdg-desktop-portal/releases/download/$version/xdg-desktop-portal-$version.tar.xz)
+sha256=(d4879ddb3d65ff1a8f19187497e6f13dc5d267bcac404a5d501218be355753d3)
+md5=(edfbfffe55a35920a303404b6c5d49a0)
+depends=(glib fuse3 gdk-pixbuf json-glib pipewire dbus bubblewrap systemd libgudev
+         gst-plugins-base)
+makedepends=(meson ninja python)
+
+# ArcticOS: no man pages (docutils) and no location portal (GeoClue).
+# Note: version 1.22 also requires GStreamer's gst-plugins-base (it checks
+# notification sounds with it), which the book's list leaves out. GStreamer
+# belongs to the media area (see docs/drafts/b8d-services.md).
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release -D tests=disabled \
+        -D man-pages=disabled -D geoclue=disabled ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

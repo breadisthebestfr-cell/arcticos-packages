@@ -1,0 +1,26 @@
+# ArcticOS (B11): RealtimeKit (not in BLFS). Lets PipeWire and games ask for
+# real-time priority safely (PipeWire warns without it; less audio crackle
+# under load). Upstream's meson build; its sysusers.d file makes the rtkit
+# user (frost's "system users" hook).
+name=rtkit
+version=0.14
+release=1
+description="RealtimeKit: real-time scheduling for user programs"
+url=https://gitlab.freedesktop.org/pipewire/rtkit
+license="GPL-3.0-or-later AND MIT"
+groups=(gaming)
+source=(rtkit-$version.tar.gz::https://gitlab.freedesktop.org/pipewire/rtkit/-/archive/v$version/rtkit-v$version.tar.gz)
+sha256=(55dd379b11f52b81655e2dc676de9d602d050cb0beb18ef01f0f65569f0a5e59)
+depends=(glibc dbus libcap polkit systemd)
+makedepends=(meson ninja vim)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release \
+        -D installed_tests=false -D libsystemd=enabled
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  install -Dm644 rtkit.sysusers "$PKG"/usr/lib/sysusers.d/rtkit.conf
+  [[ -f "$PKG"/usr/lib/systemd/system/rtkit-daemon.service ]]
+}

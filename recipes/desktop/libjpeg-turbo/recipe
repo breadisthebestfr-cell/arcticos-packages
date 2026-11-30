@@ -1,0 +1,30 @@
+# BLFS 13.1: libjpeg-turbo (JPEG images)
+name=libjpeg-turbo
+version=3.2.0
+release=1
+description="Fast JPEG image library"
+url=https://libjpeg-turbo.org
+license="BSD-3-Clause AND IJG"
+groups=(desktop)
+source=(https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$version/libjpeg-turbo-$version.tar.gz)
+sha256=(6f30092cef9fb839779646608f4ee14ae3cbac989c47fa05e841b0841f09878e)
+md5=(a80f9f1c735b57d3cdd66daed1ba6bb4)
+depends=(glibc)
+makedepends=(cmake nasm)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_BUILD_TYPE=RELEASE         \
+        -D ENABLE_STATIC=FALSE              \
+        -D CMAKE_INSTALL_DEFAULT_LIBDIR=lib \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_INSTALL_DOCDIR=/usr/share/doc/libjpeg-turbo-$version \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

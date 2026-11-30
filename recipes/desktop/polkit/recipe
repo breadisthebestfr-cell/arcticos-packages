@@ -1,0 +1,38 @@
+# BLFS 13.1: polkit (decides which programs may do admin things for a user:
+# mounting disks, shutting down, KDE's settings that need root)
+name=polkit
+version=127
+release=1
+description="Authorization framework for privileged actions"
+url=https://github.com/polkit-org/polkit
+license="LGPL-2.0-or-later"
+groups=(desktop)
+source=(https://github.com/polkit-org/polkit/archive/$version/polkit-$version.tar.gz)
+sha256=(9b7bc16f086479dcc626c575976568ba4a85d34297a750d8ab3d2e57f6d8b988)
+md5=(2cc95f1b02fc1de6c9e52db986642ec4)
+depends=(glib duktape linux-pam systemd expat)
+makedepends=(meson ninja)
+
+# ArcticOS: no man pages (need libxslt + docbook, which come later in B8)
+# and no tests (need python-dbusmock). The polkitd user comes from the
+# sysusers.d file polkit installs (the book uses groupadd/useradd). No
+# GObject introspection yet. os_type=lfs: polkit finds that by itself on LFS
+# (from /etc/lfs-release, which ArcticOS doesn't have); it picks the PAM file.
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                   \
+        --prefix=/usr              \
+        --buildtype=release        \
+        -D man=false               \
+        -D session_tracking=logind \
+        -D tests=false             \
+        -D introspection=false     \
+        -D os_type=lfs
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  grep -rq polkitd "$PKG"/usr/lib/sysusers.d/
+}

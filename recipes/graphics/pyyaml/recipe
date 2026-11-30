@@ -1,0 +1,19 @@
+# BLFS: PyYAML (Mesa reads its driver tables with it)
+name=pyyaml
+version=6.0.4
+release=1
+description="YAML parser for Python (Mesa build tool)"
+url=https://pyyaml.org
+license=MIT
+groups=(graphics)
+source=(https://pypi.org/packages/source/P/PyYAML/pyyaml-$version.tar.gz)
+sha256=(e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a)
+depends=(python)
+makedepends=(setuptools wheel)
+
+# ArcticOS: pure-Python build (no libyaml/Cython in ArcticOS; Mesa doesn't need speed here)
+build() { PYYAML_FORCE_CYTHON=0 pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD; }
+package() {
+  pip3 install --no-index --find-links dist --no-deps --ignore-installed \
+               --root="$PKG" --no-warn-script-location PyYAML
+}

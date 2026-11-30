@@ -1,0 +1,38 @@
+# BLFS 13.1 "KDE Frameworks" (ktextwidgets), version 6.32.0. Built like the book's
+# loop over all frameworks, one recipe each. ArcticOS: installed in /usr
+# (KF6_PREFIX=/usr, the book's first choice), so with Qt in /usr no extra
+# profile settings are needed.
+# Release 2 (B8d): with text-to-speech (QtSpeech now exists).
+name=ktextwidgets
+version=6.32.0
+release=2
+description="Text editing widgets"
+url=https://develop.kde.org/products/frameworks/
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/frameworks/${version%.*}/ktextwidgets-$version.tar.xz)
+sha256=(7d8bf911d600bd695d2c9a9bdd0ff26e40092195aa18926adf89aef46a330e84)
+depends=(kcompletion kconfigwidgets ki18n sonnet qtspeech)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# Release 1 (B8c) had WITH_TEXT_TO_SPEECH=OFF (no QtSpeech yet); release 2
+# turns "read aloud" back on (upstream's default).
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_PYTHON_BINDINGS=OFF        \
+        -D WITH_TEXT_TO_SPEECH=ON           \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

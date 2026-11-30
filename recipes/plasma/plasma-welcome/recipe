@@ -1,0 +1,34 @@
+# BLFS 13.1 "Building Plasma" (plasma-welcome), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma-welcome
+version=6.8.3
+release=1
+description="Welcome app shown after the first login"
+url=https://invent.kde.org/plasma/plasma-welcome
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-welcome-$version.tar.xz)
+sha256=(daa328c588f216ee50db8b1e7fec0d6239c4b06b6b69d4e6225c8677e785a4e8)
+depends=(libplasma kirigami kirigami-addons kconfig kcoreaddons kconfigwidgets kcrash kdbusaddons ki18n kio knewstuff kservice kwindowsystem kcmutils ksvg kjobwidgets kglobalaccel kuserfeedback qtdeclarative qtsvg)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,21 @@
+# BLFS 13.1: SBC (the basic Bluetooth audio codec; PipeWire needs it for
+# Bluetooth headphones/speakers, after a PipeWire rebuild with bluez5 on)
+name=sbc
+version=2.2
+release=1
+description="Bluetooth Subband Codec (SBC) library"
+url=https://www.bluez.org
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(services)
+source=(https://www.kernel.org/pub/linux/bluetooth/sbc-$version.tar.xz)
+sha256=(a1ada76ef35e5af9c2fbd063754dc9e37a8d989417c6eb1ecebb089b1383ae9e)
+md5=(f3f1a4e69249241801bc8ddd6050de23)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr --disable-static --disable-tester
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

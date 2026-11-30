@@ -1,0 +1,39 @@
+# BLFS 13.1: SDL3 (games' library for windows, sound and game controllers).
+# Plasma's game controller settings page and many games use it.
+name=sdl3
+version=3.4.14
+release=1
+description="Simple DirectMedia Layer 3 (windows, input, game controllers, audio)"
+url=https://www.libsdl.org
+license="Zlib"
+groups=(media)
+source=(https://www.libsdl.org/release/SDL3-$version.tar.gz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/SDL3-$version-upstream_fixes-1.patch)
+sha256=(30d4aa2b3037718142b32dffd4e72f917ebb6cc5227150e7bb9c45efb2153aeb 4269bc9e7163dcceba1ae0be9e534548e8c49166c67edfdf130a0673137dbb41)
+md5=(32968d1180d29903e70cd3f7fc38470b -)
+depends=(glibc alsa-lib libusb libxkbcommon mesa pipewire pulseaudio vulkan-loader
+         wayland libX11 libXext libXrandr libXcursor libXi)
+makedepends=(cmake ninja wayland-protocols)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/SDL3-$version-upstream_fixes-1.patch
+}
+# ArcticOS: no X11 screensaver extension (libXScrnSaver isn't in ArcticOS).
+# It only keeps the screen awake for games running through X11; on Wayland
+# SDL does that with the idle-inhibit protocol.
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D SDL_TEST_LIBRARY=OFF      \
+        -D SDL_STATIC=OFF            \
+        -D SDL_RPATH=OFF             \
+        -D SDL_X11_XSCRNSAVER=OFF    \
+        -W no-author -G Ninja ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

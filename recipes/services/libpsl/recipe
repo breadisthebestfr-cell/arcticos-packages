@@ -1,0 +1,29 @@
+# BLFS 13.1: libpsl (the Public Suffix List: stops websites setting cookies
+# for a whole domain like .co.uk; curl uses it)
+name=libpsl
+version=0.23.3
+release=1
+description="Public Suffix List library"
+url=https://github.com/rockdaboot/libpsl
+license="MIT"
+groups=(services)
+source=(https://github.com/rockdaboot/libpsl/releases/download/$version/libpsl-$version.tar.gz)
+sha256=(93941f85a1e7bd593fa94f299233cb5dfc91cd144fd9a78a6ceb75001c5b03be)
+md5=(596df43f3c2a8f1d4a677b032ccbc820)
+depends=(glibc libidn2 libunistring)
+makedepends=(meson ninja python)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

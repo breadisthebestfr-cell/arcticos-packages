@@ -1,0 +1,43 @@
+# MLFS 13.1, 8.22 Binutils
+name=binutils
+version=2.47
+release=1
+description="Linker, assembler and other binary tools"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://sourceware.org/pub/binutils/releases/binutils-$version.tar.xz)
+sha256=(154ab23b60070e8f27013c22977f1129425d67d1e8acd6e13010e617811e4cff)
+depends=(glibc zlib zstd)
+
+# The toolchain keeps the book's flags (it was tested that way in B3).
+flags=book
+build() {
+  mkdir -v build
+  cd       build
+  ../configure --prefix=/usr       \
+               --sysconfdir=/etc   \
+               --enable-ld=default \
+               --enable-plugins    \
+               --enable-shared     \
+               --disable-werror    \
+               --enable-64-bit-bfd \
+               --enable-new-dtags  \
+               --with-system-zlib  \
+               --with-lib-path=/usr/lib \
+               --enable-default-hash-style=gnu
+  make tooldir=/usr
+}
+check() {
+  cd build
+  local rc=0
+  make -k check || rc=$?
+  echo "---- FAIL summary ----"
+  grep '^FAIL:' $(find -name '*.log') || echo "no FAIL lines"
+  return $rc
+}
+package() {
+  cd build
+  make tooldir=/usr DESTDIR="$PKG" install
+  rm -rfv "$PKG"/usr/lib/lib{bfd,ctf,ctf-nobfd,gprofng,opcodes,sframe}.a \
+          "$PKG"/usr/share/doc/gprofng/
+}

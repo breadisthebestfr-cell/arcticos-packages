@@ -1,0 +1,20 @@
+# Files the system generates itself (caches, indexes). No package owns them,
+# and 'frost verify --unowned' doesn't report them. Shell-style patterns,
+# relative to /.
+usr/share/info/dir
+usr/lib/locale/locale-archive
+usr/share/mime/*
+usr/share/icons/*/icon-theme.cache
+usr/share/applications/mimeinfo.cache
+usr/share/glib-2.0/schemas/gschemas.compiled
+usr/lib/gdk-pixbuf-2.0/*/loaders.cache
+usr/lib/gio/modules/giomodule.cache
+usr/lib/gtk-*/*/immodules.cache
+usr/share/fonts/*/fonts.dir
+usr/share/fonts/*/fonts.scale
+usr/lib/python3*/__pycache__/*
+usr/lib/python3*/*/__pycache__/*
+usr/lib/python3*/*/*/__pycache__/*
+usr/lib/python3*/*/*/*/__pycache__/*
+usr/lib/modules/*/modules.*
+boot/initramfs-*.img

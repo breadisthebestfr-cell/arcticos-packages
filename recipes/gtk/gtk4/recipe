@@ -1,0 +1,48 @@
+# BLFS 13.1: GTK 4 (B11 part 3: LACT's window is a GTK 4 + libadwaita
+# program). GTK programs get the Breeze look through breeze-gtk +
+# kde-gtk-config, as GTK 3 ones do.
+# ArcticOS changes (like the gtk3 recipe):
+# - -D introspection=disabled (no GObject introspection)
+# - -D media-gstreamer=disabled: GTK's video player part needs
+#   gst-plugins-bad, which isn't built (LACT plays no video)
+# - no librsvg/PyGObject: the book lists them, but GTK builds without them
+#   (librsvg only adds SVG loading to gdk-pixbuf; GTK 4 draws its own
+#   symbolic icons) and PyGObject is only used by tests
+# - -D vulkan=disabled: GTK's Vulkan renderer needs glslc (shaderc), which
+#   isn't built; GTK then draws with OpenGL (its "ngl" renderer)
+# - the compiled schemas file is made by frost's GSettings hook
+name=gtk4
+version=4.22.4
+release=1
+description="GTK 4 toolkit (for LACT and other GTK 4 programs)"
+url=https://www.gtk.org
+license="LGPL-2.1-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/gtk/${version%.*}/gtk-$version.tar.xz)
+sha256=(51bd9f60c7d23a665a556c7364c21fb2e4e282566b3e7e092455e8f910330893)
+md5=(2420b9b289937c1c9f97332470db1889)
+depends=(glib gdk-pixbuf graphene libepoxy pango cairo harfbuzz fribidi
+         libpng libjpeg-turbo tiff libxkbcommon wayland fontconfig libX11
+         libXi libXext libXcursor libXdamage libXfixes libXrandr libXinerama
+         libXrender libdrm hicolor-icon-theme iso-codes
+         gsettings-desktop-schemas)
+makedepends=(meson ninja wayland-protocols sassc)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr              \
+              --buildtype=release        \
+              -D broadway-backend=true   \
+              -D introspection=disabled  \
+              -D vulkan=disabled         \
+              -D media-gstreamer=disabled \
+              -D build-tests=false -D build-testsuite=false \
+              -D build-examples=false -D build-demos=false \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

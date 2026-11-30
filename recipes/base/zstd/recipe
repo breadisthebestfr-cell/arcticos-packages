@@ -1,0 +1,23 @@
+# MLFS 13.1, 8.10 Zstd
+name=zstd
+version=1.5.7
+release=1
+description="Zstandard compression tools and library (64 + 32-bit)"
+license="BSD-3-Clause OR GPL-2.0-only"
+groups=(base)
+source=(https://github.com/facebook/zstd/releases/download/v$version/zstd-$version.tar.gz)
+sha256=(eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3)
+depends=(glibc zlib xz lz4)
+
+build() { make prefix=/usr; }
+check() { make check; }
+package() {
+  make prefix=/usr DESTDIR="$PKG" install
+  rm -v "$PKG"/usr/lib/libzstd.a
+  make clean
+  CC="gcc -m32" make prefix=/usr
+  make prefix=/usr DESTDIR=$PWD/DESTDIR install
+  mkdir -p "$PKG"/usr/lib32
+  cp -Rv DESTDIR/usr/lib/* "$PKG"/usr/lib32/
+  sed -e "/^libdir/s/lib$/lib32/" -i "$PKG"/usr/lib32/pkgconfig/libzstd.pc
+}

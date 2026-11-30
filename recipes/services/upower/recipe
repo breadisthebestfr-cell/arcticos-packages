@@ -1,0 +1,36 @@
+# BLFS 13.1: UPower (battery and power-source information, e.g. wireless
+# mouse/controller batteries; Plasma's power management uses it)
+name=upower
+version=1.91.3
+release=1
+description="Power management information service"
+url=https://upower.freedesktop.org
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://gitlab.freedesktop.org/upower/upower/-/archive/v$version/upower-v$version.tar.bz2)
+sha256=(12227b3dcd34c5097bbda25984b192ea0bd5e11dce479358d9ef70415a38e4b6)
+md5=(bf09da2eb695224e249e38077460414c)
+depends=(glib libgudev libusb polkit systemd)
+makedepends=(meson ninja)
+
+# ArcticOS: no GObject introspection (-D introspection=disabled).
+build() {
+  mkdir build
+  cd    build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release \
+        -D gtk-doc=false    \
+        -D man=false        \
+        -D introspection=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  # ArcticOS: start at boot (= systemctl enable upower)
+  test -f "$PKG"/usr/lib/systemd/system/upower.service
+  install -d "$PKG"/etc/systemd/system/graphical.target.wants
+  ln -s /usr/lib/systemd/system/upower.service \
+        "$PKG"/etc/systemd/system/graphical.target.wants/upower.service
+}

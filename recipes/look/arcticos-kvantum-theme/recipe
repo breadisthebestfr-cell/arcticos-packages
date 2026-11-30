@@ -1,0 +1,44 @@
+# ArcticOS (Look track round 2, "frosted"): the Kvantum theme "ArcticOS",
+# the app style of the approved designs (docs/06-aesthetics.md "Kvantum
+# Arctic for frosted, translucent controls"; the Settings board lists it as
+# "Application style: Arctic (frosted, Kvantum)"). Not part of any
+# upstream package.
+# - ArcticOS.kvconfig: the settings (see-through windows and menus with
+#   KWin's blur behind them, thin scroll bars, the Arctic Light colours)
+# - ArcticOS.svg: the pictures, drawn by make-svg.py when the package is
+#   made (white and frosted, Ice outlines, 8 px corners on controls, 10 px on
+#   menus, Deep Ice for "on" and selections)
+# arcticos-look makes it the default (/etc/xdg/Kvantum/kvantum.kvconfig and
+# widgetStyle=kvantum). GPL-3.0-or-later.
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-kvantum-theme
+version=1
+release=2
+description="ArcticOS Kvantum theme: frosted glass controls and menus"
+license="GPL-3.0-or-later"
+groups=(look)
+source=(ArcticOS.kvconfig make-svg.py)
+sha256=(SKIP SKIP)
+depends=(kvantum)
+
+package() {
+  local t=$PKG/usr/share/Kvantum/ArcticOS
+  install -d "$t"
+  install -m644 "$SRCDIR"/ArcticOS.kvconfig "$t"/ArcticOS.kvconfig
+  python3 -I "$SRCDIR"/make-svg.py "$t"/ArcticOS.svg
+  chmod 644 "$t"/ArcticOS.svg
+  # the pictures are a well-formed SVG with the pieces the settings name
+  python3 -I - "$t"/ArcticOS.svg << 'PY'
+import sys, xml.etree.ElementTree as ET
+ids = {e.get("id") for e in ET.parse(sys.argv[1]).iter() if e.get("id")}
+need = [f"{el}-{st}{p}" for el in ("button", "lineedit", "menu", "tooltip", "tab", "itemview",
+                                   "scrollbarslider", "progress", "menuitem")
+        for st in ("normal",) for p in ("", "-top", "-bottomright")]
+need += ["window-normal", "checkbox-checked-normal", "radio-checked-normal", "arrow-down-normal",
+         "slidercursor-normal", "menu-shadow-top", "focus-top"]
+missing = [n for n in need if n not in ids]
+if missing:
+    sys.exit("ArcticOS.svg is missing: " + " ".join(missing))
+PY
+}

@@ -1,0 +1,31 @@
+# MLFS 13.1, 8.28 Acl
+name=acl
+version=2.4.0
+release=1
+description="Access control list tools and library (64 + 32-bit)"
+license="LGPL-2.1-or-later AND GPL-2.0-or-later"
+groups=(base)
+source=(https://download.savannah.gnu.org/releases/acl/acl-$version.tar.xz)
+sha256=(e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3)
+depends=(attr)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/acl-$version
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make distclean
+  CC="gcc -m32" ./configure   \
+      --prefix=/usr           \
+      --disable-static        \
+      --libdir=/usr/lib32     \
+      --libexecdir=/usr/lib32 \
+      --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

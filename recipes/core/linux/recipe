@@ -1,0 +1,51 @@
+# Linux kernel, latest stable branch (RDNA4 / RX 9060 XT needs >= 6.15).
+# Config: Arch Linux's (a well-tested distro config) + arcticos.config.
+# Trimming with localmodconfig on the real PC comes later (B10).
+name=linux
+version=7.3.6
+release=1
+description="The Linux kernel and modules (ArcticOS build)"
+url=https://www.kernel.org/
+license="GPL-2.0-only"
+groups=(core)
+source=(https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$version.tar.xz
+        arch-linux-config-7.3.6.arch1-1.x86_64::https://gitlab.archlinux.org/archlinux/packaging/packages/linux/-/raw/7.3.6.arch1-1/config.x86_64
+        arcticos.config)
+sha256=(8183d475a76a0faffa92d6cd500af421f589dfd0300a0f1060bb875e11d45723
+        4f1c75c66623f09b80c4adcafd998377fea51ae962c26e0a30656e3edd873069
+        SKIP)
+depends=(kmod)
+makedepends=(bc bison flex openssl libelf perl python zstd)
+
+# The kernel uses its own compiler flags (frost's CFLAGS/LDFLAGS would break it).
+flags=book
+
+build() {
+  unset {C,CPP,CXX,LD}FLAGS
+  make mrproper
+  cp "$SRCDIR"/arch-linux-config-7.3.6.arch1-1.x86_64 .config
+  scripts/kconfig/merge_config.sh -m .config "$SRCDIR"/arcticos.config
+  make olddefconfig
+  # Make sure nothing ArcticOS needs got switched off by olddefconfig.
+  local opt missing=0
+  for opt in EFI_STUB EXT4_FS BTRFS_FS VFAT_FS NTFS3_FS VIRTIO_BLK VIRTIO_NET \
+             VIRTIO_PCI DRM_VIRTIO_GPU DRM_AMDGPU NVME_CORE BLK_DEV_SD USB_XHCI_HCD \
+             USB_STORAGE HID_GENERIC JOYSTICK_XPAD HID_PLAYSTATION INPUT_UINPUT \
+             ZRAM MODULE_COMPRESS_ZSTD MODULE_SIG DEVTMPFS FW_LOADER; do
+    grep -Eq "^CONFIG_$opt=(y|m)$" .config || { echo "missing: CONFIG_$opt"; missing=1; }
+  done
+  [[ $missing == 0 ]]
+  grep -E '^CONFIG_(LOCALVERSION|DEBUG_INFO_NONE|RUST|SCHED_CLASS_EXT)=' .config || true
+  make bzImage modules
+}
+package() {
+  unset {C,CPP,CXX,LD}FLAGS
+  local kver; kver=$(make -s kernelrelease)
+  # depmod runs as a frost hook on the installed system (modules.* are generated files)
+  make INSTALL_MOD_PATH="$PKG"/usr INSTALL_MOD_STRIP=1 DEPMOD=/bin/true modules_install
+  rm -f "$PKG"/usr/lib/modules/$kver/build "$PKG"/usr/lib/modules/$kver/source
+  install -Dm644 arch/x86/boot/bzImage "$PKG"/boot/vmlinuz-$kver
+  install -Dm644 .config               "$PKG"/usr/lib/modules/$kver/config
+  install -Dm644 System.map            "$PKG"/usr/lib/modules/$kver/System.map
+  echo "$kver" > "$PKG"/usr/lib/modules/$kver/kernelrelease
+}

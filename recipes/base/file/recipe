@@ -1,0 +1,27 @@
+# MLFS 13.1, 8.11 File
+name=file
+version=5.48
+release=1
+description="The file command and libmagic (64 + 32-bit)"
+license="BSD-2-Clause"
+groups=(base)
+source=(https://astron.com/pub/file/file-$version.tar.gz)
+sha256=(ed14656883b23a364b4057c05595d93252da9bc473d30106519519d0da141283)
+depends=(glibc zlib bzip2 xz zstd)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make distclean
+  CC="gcc -m32" ./configure \
+      --prefix=/usr         \
+      --libdir=/usr/lib32   \
+      --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

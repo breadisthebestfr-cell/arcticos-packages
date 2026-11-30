@@ -1,0 +1,35 @@
+# BLFS 13.1: Fontconfig (finds the installed fonts and picks fallbacks)
+name=fontconfig
+version=2.18.3
+release=2
+description="Font discovery and configuration library (64 + 32-bit)"
+url=https://www.freedesktop.org/wiki/Software/fontconfig/
+license="HPND AND Unicode-DFS-2016"
+groups=(desktop)
+source=(https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/$version/fontconfig-$version.tar.xz)
+sha256=(4f7b554a38cdf78c033f666c8871f3749e14a094f65a07f630c91ed0b43d35e3)
+md5=(ce819e229ca6fb7d1be47a192d6681a3)
+depends=(glibc freetype expat)
+makedepends=(gperf python)
+
+build() {
+  ./configure --prefix=/usr        \
+              --sysconfdir=/etc    \
+              --localstatedir=/var \
+              --disable-docs       \
+              --docdir=/usr/share/doc/fontconfig-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # the font cache is made on the system (frost 'font cache' hook), not here
+  rm -rf "$PKG"/var/cache/fontconfig
+  # ArcticOS (B11): 32-bit copy for Steam; only the libraries go into the package
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-docs --disable-static \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

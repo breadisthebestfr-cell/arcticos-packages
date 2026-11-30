@@ -1,0 +1,46 @@
+# ArcticOS (Look track round 2, L2): the boot animation as a Plymouth theme.
+# Approved design: canvas boards "Boot animation (Plymouth)" and "Boot
+# animation storyboard" (docs/designs/project/Boot-Animation.dc.html,
+# Boot-Storyboard.dc.html; docs/06-aesthetics.md "Boot animation").
+# Not part of any upstream package.
+# - make-frames.py draws every picture as SVG (the logo's exact shapes, one
+#   picture per 1/25 s of the intro, the name in Outfit Light, the frost,
+#   the glow, the loading bar, the disk-unlock card); rsvg-convert turns them
+#   into PNGs here, so nothing is drawn by hand
+# - arcticos.script plays them (Plymouth's script plugin): boot = intro
+#   (2.7 s) then frost + loading bar until the login screen; shutdown and
+#   restart = backwards, then black
+# - Plymouth's own defaults (package plymouth) name this theme
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-plymouth
+version=1
+release=2
+description="ArcticOS boot animation (Plymouth theme)"
+license="GPL-3.0-or-later"
+groups=(boot)
+source=(make-frames.py arcticos.script arcticos.plymouth)
+sha256=(SKIP SKIP SKIP)
+makedepends=(librsvg font-outfit python)
+depends=(plymouth)
+
+package() {
+  local d=$PKG/usr/share/plymouth/themes/arcticos src w h png
+  install -d "$d"
+  python3 "$SRCDIR"/make-frames.py "$SRCDIR"/frames
+  cd "$SRCDIR"/frames
+  while read -r src png w h; do
+    rsvg-convert -w "$w" -h "$h" -o "$d/$png" "$src"
+  done < render.txt
+  install -m644 "$SRCDIR"/arcticos.script "$SRCDIR"/arcticos.plymouth "$d"/
+  # the script knows how many pictures there are: it must agree with the drawing
+  local what n
+  while read -r what n; do
+    [[ $what == fps ]] && continue
+    grep -q "^global\.${what^^}_N = $n;" "$d"/arcticos.script \
+      || { echo "arcticos.script's ${what^^}_N isn't $n"; return 1; }
+    [[ -s $d/$what-$((n - 1)).png && ! -e $d/$what-$n.png ]] || { echo "$what pictures: not $n"; return 1; }
+  done < counts.txt
+  # the name really is in Outfit (rsvg-convert falls back to another font silently)
+  [[ $(fc-list : family) == *Outfit* ]] || { echo "the Outfit font isn't installed"; return 1; }
+}

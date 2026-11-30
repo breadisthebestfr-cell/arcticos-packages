@@ -1,0 +1,22 @@
+# MLFS 13.1, 8.74 Texinfo
+name=texinfo
+version=7.3
+release=1
+description="GNU documentation system (info, makeinfo)"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/texinfo/texinfo-$version.tar.xz)
+sha256=(51f74eb0f51cfa9873b85264dfdd5d46e8957ec95b88f0fb762f63d9e164c72e)
+depends=(glibc ncurses perl)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make TEXMF=/usr/share/texmf DESTDIR="$PKG" install-tex
+  # The book rebuilds /usr/share/info/dir here; frost's 'info dir' hook does
+  # that after every install.
+}

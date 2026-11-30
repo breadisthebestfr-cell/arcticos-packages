@@ -1,0 +1,31 @@
+# KDE: Haruna 1.9.1 (not in BLFS 13.1). ArcticOS's video player: a KDE
+# window around mpv (the design docs pick mpv + Haruna, docs/05).
+# Playing YouTube links in it needs yt-dlp, which isn't installed (yet).
+name=haruna
+version=1.9.1
+release=1
+description="Video player for KDE (built on mpv)"
+url=https://apps.kde.org/haruna/
+license="GPL-3.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/haruna/$version/haruna-$version.tar.xz)
+sha256=(a2202dff5bbaffeb1230798ca7bd3a6e516dfe7e4cf2deb3e33068734d891bdc)
+depends=(mpvqt mpv ffmpeg kdsingleapplication qtdeclarative qt5compat breeze-icons kcolorscheme kconfig kcoreaddons kfilemetadata ki18n kiconthemes kio kirigami kwindowsystem kcrash kirigami-addons qqc2-desktop-style)
+makedepends=(cmake extra-cmake-modules qtshadertools qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  [[ ! -e "$PKG"/usr/etc ]]
+}

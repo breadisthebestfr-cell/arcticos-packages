@@ -1,0 +1,40 @@
+# BLFS 13.1: ModemManager (mobile broadband modems). ArcticOS doesn't run it
+# (a desktop PC has no modem), but Plasma's network applet (plasma-nm)
+# can't be built without modemmanager-qt, which needs ModemManager's library.
+name=ModemManager
+version=1.24.2
+release=1
+description="Mobile broadband modem management service"
+url=https://modemmanager.org
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(services)
+source=(https://gitlab.freedesktop.org/mobile-broadband/ModemManager/-/archive/$version/ModemManager-$version.tar.gz)
+sha256=(fbc75adcc0d7b0565f256e7ff4e8872b0a37c4413ff576665f7470932d9c1b68)
+md5=(b72860c54670f362e947edba160fa98e)
+depends=(glib libgudev polkit systemd)
+makedepends=(meson ninja libxslt)
+
+# ArcticOS: no GObject introspection or Vala; no MBIM/QMI modem protocols
+# (libmbim/libqmi; only real modems need them). Not enabled at boot.
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                 \
+        --prefix=/usr            \
+        --buildtype=release      \
+        -D bash_completion=false \
+        -D qrtr=false            \
+        -D mbim=false            \
+        -D qmi=false             \
+        -D introspection=false   \
+        -D vapi=false
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

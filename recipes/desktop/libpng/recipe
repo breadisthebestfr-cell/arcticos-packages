@@ -1,0 +1,33 @@
+# BLFS 13.1: libpng (PNG images; with the APNG patch for animated PNGs)
+name=libpng
+version=1.6.58
+release=2
+description="PNG image library (with APNG support) (64 + 32-bit)"
+url=http://www.libpng.org/pub/png/libpng.html
+license="Libpng"
+groups=(desktop)
+source=(https://downloads.sourceforge.net/libpng/libpng-$version.tar.xz
+        https://downloads.sourceforge.net/sourceforge/libpng-apng/libpng-$version-apng.patch.gz)
+md5=(c6c372a9d7754c66e0b77a8d34987a3b -)
+sha256=(28eb403f51f0f7405249132cecfe82ea5c0ef97f1b32c5a65828814ae0d34775
+        eee7dea22ed502868017971c86c63c4ed1e6085de0baebfdcc3d3322f00f3eb0)
+depends=(glibc zlib)
+
+prepare() {
+  zcat "$SRCDIR"/libpng-$version-apng.patch.gz | patch -p1
+}
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -vDm644 README libpng-manual.txt -t "$PKG"/usr/share/doc/libpng-$version
+  # ArcticOS (B11): 32-bit copy for Steam; only the libraries go into the package
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --disable-static \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

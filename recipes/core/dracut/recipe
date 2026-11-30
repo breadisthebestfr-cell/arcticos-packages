@@ -1,0 +1,30 @@
+# dracut-ng: builds the initramfs (the small system the kernel starts first,
+# which finds and mounts the real root). Not in LFS/BLFS.
+name=dracut
+version=113
+release=1
+description="Initramfs generator (dracut-ng)"
+url=https://github.com/dracut-ng/dracut-ng
+license="GPL-2.0-or-later"
+groups=(core)
+source=(dracut-ng-$version.tar.gz::https://github.com/dracut-ng/dracut-ng/archive/refs/tags/$version.tar.gz
+        arcticos.conf)
+sha256=(a476ed20c8675ab6fd760a8210b2393afca0321d411747f3976f54fbb4b436b3
+        SKIP)
+depends=(bash coreutils cpio findutils grep gzip kmod procps-ng sed systemd util-linux zstd)
+makedepends=(pkgconf)
+
+build() {
+  ./configure --prefix=/usr                    \
+              --sysconfdir=/etc                \
+              --libdir=/usr/lib                \
+              --systemdsystemunitdir=/usr/lib/systemd/system \
+              --bashcompletiondir=/usr/share/bash-completion/completions \
+              --disable-documentation          \
+              --disable-dracut-cpio
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -Dm644 "$SRCDIR"/arcticos.conf "$PKG"/usr/lib/dracut/dracut.conf.d/50-arcticos.conf
+}

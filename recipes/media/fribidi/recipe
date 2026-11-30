@@ -1,0 +1,29 @@
+# BLFS 13.1: FriBidi (right-to-left text such as Arabic/Hebrew; libass needs it
+# for subtitles)
+name=fribidi
+version=1.0.16
+release=1
+description="Unicode bidirectional text algorithm library"
+url=https://github.com/fribidi/fribidi
+license="LGPL-2.1-or-later"
+groups=(media)
+source=(https://github.com/fribidi/fribidi/releases/download/v$version/fribidi-$version.tar.xz)
+sha256=(1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c)
+md5=(333ad150991097a627755b752b87f9ff)
+depends=(glibc)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

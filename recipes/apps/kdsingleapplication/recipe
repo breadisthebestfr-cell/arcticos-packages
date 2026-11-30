@@ -1,0 +1,29 @@
+# ArcticOS: KDSingleApplication (KDAB; not in BLFS 13.1). Lets a program
+# have only one running copy: opening a second video in Haruna hands it to
+# the window that's already open.
+name=kdsingleapplication
+version=1.2.1
+release=1
+description="Single-instance helper for Qt programs"
+url=https://github.com/KDAB/KDSingleApplication
+license="MIT"
+groups=(apps)
+source=(https://github.com/KDAB/KDSingleApplication/releases/download/v$version/kdsingleapplication-$version.tar.gz)
+sha256=(e3254ce9dc5ecf6d61ef83264bc61d486a307f0e3c9ed1bb2176f068cdbcbe09)
+depends=(qtbase)
+makedepends=(cmake)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D KDSingleApplication_QT6=ON       \
+        -D KDSingleApplication_EXAMPLES=OFF \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

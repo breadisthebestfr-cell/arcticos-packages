@@ -1,0 +1,48 @@
+# BLFS 13.1 "Building Plasma" (plasma-workspace), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma-workspace
+version=6.8.3
+release=1
+description="Plasma's workspace: plasmashell, session startup, login session files, notifications"
+url=https://invent.kde.org/plasma/plasma-workspace
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-workspace-$version.tar.xz)
+sha256=(3f984e2d960c252ee6353ef639807379c7d1bb2777fecedd047943209c52ffcb)
+depends=(libXft libplasma plasma-activities plasma-activities-stats plasma5support libksysguard libkscreen layer-shell-qt kwayland kwin knighttime kpipewire union karchive kauth kcoreaddons kcrash kdbusaddons kdeclarative kglobalaccel kguiaddons kholidays ki18n kiconthemes kidletime kitemmodels kcmutils knewstuff knotifications kpackage kparts prison krunner kstatusnotifieritem ksvg ktexteditor ktextwidgets kwallet kcolorscheme kirigami kirigami-addons kquickcharts kuserfeedback baloo kded networkmanager-qt polkit-qt-1 qcoro qtdeclarative qtlocation qtpositioning qtshadertools qtsvg qtwayland libqalculate libcanberra icu fontconfig freetype libxcrypt zlib dbus systemd wayland plasma-wayland-protocols pipewire libxkbcommon libX11 libxcb xcb-util xcb-util-cursor xcb-util-image accountsservice xwayland)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+# ArcticOS: WITH_X11_SESSION=OFF: Plasma runs as a Wayland session only
+# (no kwin-x11, no X server; X11 programs still work through Xwayland).
+# GLIBC_LOCALE_GEN=OFF / GLIBC_LOCALE_PREGENERATED=ON: ArcticOS has no
+# locale-gen script (LFS makes locales with localedef), so the region
+# settings page uses the locales that already exist instead of
+# generating new ones. AccountsService is needed at run time (user
+# pictures, the users page). Not built in: PackageKit, AppStream,
+# libkexiv2 (photo wallpaper info), KIO-Fuse, flatpak.
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -D WITH_X11_SESSION=OFF \
+        -D GLIBC_LOCALE_GEN=OFF \
+        -D GLIBC_LOCALE_PREGENERATED=ON \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # the session SDDM offers: Plasma (Wayland)
+  test -f "$PKG"/usr/share/wayland-sessions/plasma.desktop
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

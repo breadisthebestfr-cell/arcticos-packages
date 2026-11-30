@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.38 Bison
+name=bison
+version=3.8.2
+release=1
+description="GNU parser generator"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/bison/bison-$version.tar.xz)
+sha256=(9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2)
+depends=(glibc m4)
+
+build() {
+  ./configure --prefix=/usr --docdir=/usr/share/doc/bison-$version
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

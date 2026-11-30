@@ -1,0 +1,56 @@
+# MLFS 13.1, 8.23 GMP
+name=gmp
+version=6.3.0
+release=1
+description="GNU multiple-precision arithmetic library (64 + 32-bit)"
+license="LGPL-3.0-or-later OR GPL-2.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/gmp/gmp-$version.tar.xz)
+sha256=(a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898)
+depends=(glibc gcc)
+
+options=(checkfatal)   # the book: never skip, must pass
+prepare() {
+  sed -i '/long long t1;/,+1s/()/(...)/' configure
+  # ArcticOS: generic x86-64 build, not tuned to the build machine's CPU
+  cp -v configfsf.guess config.guess
+  cp -v configfsf.sub   config.sub
+}
+build() {
+  ./configure --prefix=/usr    \
+              --enable-cxx     \
+              --disable-static \
+              --docdir=/usr/share/doc/gmp-$version
+  make
+  make html
+}
+check() {
+  local rc=0
+  make check 2>&1 | tee gmp-check-log || rc=$?
+  echo "PASS total: $(awk '/# PASS:/{total+=$3} ; END{print total}' gmp-check-log)"
+  return $rc
+}
+package() {
+  make DESTDIR="$PKG" install
+  make DESTDIR="$PKG" install-html
+  make distclean
+  cp -v configfsf.guess config.guess
+  cp -v configfsf.sub   config.sub
+  CFLAGS="-m32 -O2 -pedantic -fomit-frame-pointer -mtune=generic -march=i686" \
+  CXXFLAGS="$CFLAGS"                     \
+  ABI="32"                               \
+  PKG_CONFIG_PATH="/usr/lib32/pkgconfig" \
+  ./configure --prefix=/usr              \
+              --host=i686-pc-linux-gnu   \
+              --disable-static           \
+              --enable-cxx               \
+              --libdir=/usr/lib32        \
+              --includedir=/usr/include/m32/gmp
+  sed -i 's/$(exec_prefix)\/include/$\(includedir\)/' Makefile
+  make
+  if [[ ${FROST_CHECK:-0} == 1 ]]; then make check || echo "WARNING: 32-bit gmp tests failed"; fi
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+  mkdir -p "$PKG"/usr/include/m32
+  cp -Rv DESTDIR/usr/include/m32/* "$PKG"/usr/include/m32/
+}

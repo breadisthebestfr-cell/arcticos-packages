@@ -1,0 +1,159 @@
+# ArcticOS boot animation (Plymouth "script" theme).
+# Approved design: canvas boards "Boot animation (Plymouth)" + "Boot animation
+# storyboard". The pictures are drawn by make-frames.py when the package is
+# built; this script places them and plays them.
+#   boot:     core pops in, arms grow, shimmer + name (2.7 s), then frost in
+#             the corners and a thin loading bar until the login screen
+#   shutdown: the same played backwards, then a fade to black
+# Plymouth calls refresh() 50 times a second. Booting never waits for it.
+
+# --- sizes: the design is drawn for 1440x900, everything scales with the screen
+global.W = Window.GetWidth();
+global.H = Window.GetHeight();
+global.S = Math.Min(W / 1440, H / 900);
+global.FPS = 25;
+global.LOGO_N = 69;     # these three come from make-frames.py (counts.txt)
+global.WORD_N = 19;
+global.BAR_N = 36;
+
+Window.SetBackgroundTopColor(0.953, 0.976, 0.996);     # #F3F9FE until the
+Window.SetBackgroundBottomColor(0.890, 0.945, 0.984);  # pictures are up
+
+fun centred(sprite, img, cx, cy, z) {
+  sprite.SetImage(img);
+  sprite.SetX(Math.Int(cx - img.GetWidth() / 2));
+  sprite.SetY(Math.Int(cy - img.GetHeight() / 2));
+  sprite.SetZ(z);
+}
+
+bg_img = Image("background.png").Scale(W, H);
+global.bg = Sprite(bg_img);
+bg.SetPosition(0, 0, -100);
+
+global.frost = Sprite(Image("frost.png").Scale(W, H));
+frost.SetPosition(0, 0, -90);
+frost.SetOpacity(0);
+
+# the snowflake: centre at (720, 360) of 1440x900, 240 px
+global.CX = W / 2;
+global.LY = H / 2 - 90 * S;
+global.LOGO_SIZE = Math.Int(240 * S);
+global.logo_img = [];
+for (i = 0; i < LOGO_N; i++)
+  logo_img[i] = Image("logo-" + i + ".png").Scale(LOGO_SIZE, LOGO_SIZE);
+global.logo = Sprite();
+centred(logo, logo_img[0], CX, LY, 10);
+
+global.glow = Sprite();
+centred(glow, Image("glow.png").Scale(Math.Int(420 * S), Math.Int(420 * S)), CX, LY, 5);
+glow.SetOpacity(0);
+
+# the name (Outfit Light 40 px), its centre 544 px down
+global.word_img = [];
+for (i = 0; i < WORD_N; i++)
+  word_img[i] = Image("word-" + i + ".png").Scale(Math.Int(450 * S), Math.Int(60 * S));
+global.word = Sprite();
+centred(word, word_img[0], CX, H / 2 + 94 * S, 10);
+
+# the loading bar, 150 px above the bottom
+global.bar_img = [];
+for (i = 0; i < BAR_N; i++)
+  bar_img[i] = Image("bar-" + i + ".png").Scale(Math.Int(180 * S), Math.Max(2, Math.Int(4 * S)));
+global.bar = Sprite();
+centred(bar, bar_img[0], CX, H - 152 * S, 10);
+bar.SetOpacity(0);
+
+global.black = Sprite(Image("black.png").Scale(W, H));
+black.SetPosition(0, 0, 1000);
+black.SetOpacity(0);
+
+global.mode = Plymouth.GetMode();
+global.shutdown = (mode == "shutdown" || mode == "reboot");
+global.t = 0;           # seconds since the theme started
+global.asking = 0;      # 1 while the disk-unlock card is up
+
+fun ramp(x, a, b) {     # 0 before a, 1 after b, smooth in between
+  if (x <= a) return 0;
+  if (x >= b) return 1;
+  p = (x - a) / (b - a);
+  return p * p * (3 - 2 * p);
+}
+
+fun show_frame(time) {
+  f = Math.Int(time * FPS);
+  if (f > LOGO_N - 1) f = LOGO_N - 1;
+  if (f < 0) f = 0;
+  logo.SetImage(logo_img[f]);
+  w = Math.Int((time - 1.8) * FPS);
+  if (w > WORD_N - 1) w = WORD_N - 1;
+  if (w < 0) w = 0;
+  word.SetImage(word_img[w]);
+  glow.SetOpacity(0.55 * ramp(time, 2.4, 3.3) - 0.2 * ramp(time, 3.3, 5.3));
+  frost.SetOpacity(ramp(time, 0.6, 5.1));
+}
+
+fun refresh() {
+  global.t += 1 / 50;
+  if (!shutdown) {
+    show_frame(t);
+    if (t > 2.0) {
+      bar.SetOpacity(ramp(t, 2.0, 2.6) * (1 - asking));
+      # the bar's piece slides 1.4 s one way, 1.4 s back
+      k = Math.Int(t * FPS) % (2 * (BAR_N - 1));
+      if (k >= BAR_N) k = 2 * (BAR_N - 1) - k;
+      bar.SetImage(bar_img[k]);
+    }
+  } else {
+    # backwards from the finished logo; then everything fades to black
+    show_frame(2.7 - t * 1.6);
+    frost.SetOpacity(1 - ramp(t, 0, 1.2));
+    black.SetOpacity(ramp(t, 1.4, 2.2));
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# --- messages (e.g. "checking the disk"): small, under the loading bar
+global.msg = Sprite();
+msg.SetZ(20);
+fun message(text) {
+  img = Image.Text(text, 0.282, 0.376, 0.478, 1, "Inter 11");
+  centred(msg, img, CX, H - 120 * S, 20);
+}
+Plymouth.SetMessageFunction(message);
+
+# --- disk unlock password (only shown if a disk is encrypted)
+global.card = Sprite();
+global.prompt_text = Sprite();
+global.dots = [];
+global.dot_img = Image("bullet.png").Scale(Math.Int(10 * S), Math.Int(10 * S));
+global.card_img = Image("prompt.png").Scale(Math.Int(420 * S), Math.Int(118 * S));
+
+fun hide_prompt() {
+  global.asking = 0;
+  card.SetOpacity(0);
+  prompt_text.SetOpacity(0);
+  for (i = 0; dots[i]; i++) dots[i].SetOpacity(0);
+}
+
+fun password(prompt, bullets) {
+  global.asking = 1;
+  cy = H - 230 * S;
+  centred(card, card_img, CX, cy, 30);
+  card.SetOpacity(1);
+  left = CX - 210 * S;
+  top = cy - 59 * S;
+  if (!prompt) prompt = "Password";
+  ptxt = Image.Text(prompt, 0.110, 0.169, 0.227, 1, "Inter 13");
+  prompt_text.SetImage(ptxt);
+  prompt_text.SetPosition(Math.Int(left + 22 * S), Math.Int(top + 32 * S - ptxt.GetHeight() / 2), 31);
+  prompt_text.SetOpacity(1);
+  n = Math.Min(bullets, 28);
+  for (i = 0; i < n; i++) {
+    if (!dots[i]) dots[i] = Sprite(dot_img);
+    dots[i].SetPosition(Math.Int(left + (70 + i * 16) * S), Math.Int(top + 78 * S - 5 * S), 31);
+    dots[i].SetOpacity(1);
+  }
+  for (i = n; dots[i]; i++) dots[i].SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayNormalFunction(hide_prompt);

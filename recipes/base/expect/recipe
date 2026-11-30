@@ -1,0 +1,32 @@
+# MLFS 13.1, 8.18 Expect
+name=expect
+version=5.45.4
+release=1
+description="Automates interactive programs (for test suites)"
+license="LicenseRef-PD"
+groups=(base)
+source=(https://prdownloads.sourceforge.net/expect/expect$version.tar.gz
+        https://www.linuxfromscratch.org/patches/downloads/expect/expect-$version-gcc15-1.patch)
+sha256=(49a7da83b0bdd9f46d04a04deec19c7767bb9a323e40c4781f89caf760b92c34
+        ab5fc0af9e2e0f80d7623c1a3a3dbeb1da3d8c9134276792199df401f9eb2cec)
+depends=(glibc tcl)
+
+prepare() {
+  # The book's PTY sanity check: must print "ok".
+  python3 -c 'from pty import spawn; spawn(["echo", "ok"])'
+  patch -Np1 -i "$SRCDIR"/expect-$version-gcc15-1.patch
+}
+build() {
+  ./configure --prefix=/usr           \
+              --with-tcl=/usr/lib     \
+              --enable-shared         \
+              --disable-rpath         \
+              --mandir=/usr/share/man \
+              --with-tclinclude=/usr/include
+  make
+}
+check() { make test; }
+package() {
+  make DESTDIR="$PKG" install
+  ln -svf expect$version/libexpect$version.so "$PKG"/usr/lib
+}

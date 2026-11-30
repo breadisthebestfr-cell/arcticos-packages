@@ -1,0 +1,36 @@
+# frost itself, packaged from this repo's frost/ folder.
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=frost
+version=0.2.0
+release=2
+description="The ArcticOS package manager"
+url=https://github.com/breadisthebestfr-cell/arcticos-packages
+license="GPL-3.0-or-later"
+groups=(base)
+source=(frost::../../../frost)
+sha256=(SKIP)
+depends=(python bash tar zstd openssl)
+backup=(etc/frost/frost.conf etc/frost/build.conf etc/frost/generated.list)
+
+package() {
+  local f="$SRCDIR/frost"
+  install -d "$PKG"/usr/lib/frost/{frostlib,libexec} "$PKG"/etc/frost/keys/trusted \
+             "$PKG"/var/lib/frost "$PKG"/var/cache/frost
+  install -m644 "$f"/frostlib/*.py "$PKG"/usr/lib/frost/frostlib/
+  install -m755 "$f"/libexec/*.sh  "$PKG"/usr/lib/frost/libexec/
+  install -Dm755 "$f"/frost        "$PKG"/usr/bin/frost
+  install -Dm755 "$f"/frost-rescue "$PKG"/usr/bin/frost-rescue
+  install -m644 "$f"/etc/{frost.conf,build.conf,generated.list} "$PKG"/etc/frost/
+  # 0.2: ArcticOS's public signing key, so every installed system can check
+  # the packages it downloads (before, only the VM image got it, by hand)
+  install -m644 "$f"/etc/keys/arcticos.pub "$PKG"/etc/frost/keys/trusted/arcticos.pub
+  grep -q 'BEGIN PUBLIC KEY' "$PKG"/etc/frost/keys/trusted/arcticos.pub
+  # the old system a rollback leaves behind is deleted at the next boot
+  install -Dm644 "$f"/systemd/frost-rollback-cleanup.service \
+                 "$PKG"/usr/lib/systemd/system/frost-rollback-cleanup.service
+  install -d "$PKG"/etc/systemd/system/multi-user.target.wants
+  ln -s /usr/lib/systemd/system/frost-rollback-cleanup.service \
+        "$PKG"/etc/systemd/system/multi-user.target.wants/frost-rollback-cleanup.service
+  python3 -m compileall -q -d /usr/lib/frost/frostlib "$PKG"/usr/lib/frost/frostlib
+}

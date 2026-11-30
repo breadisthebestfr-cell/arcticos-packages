@@ -1,0 +1,27 @@
+# BLFS 13.1: libde265 (H.265/HEVC decoder; libheif uses it to open iPhone
+# HEIC photos)
+name=libde265
+version=1.1.1
+release=1
+description="H.265/HEVC video decoder library"
+url=https://github.com/strukturag/libde265
+license="LGPL-3.0-or-later"
+groups=(media)
+source=(https://github.com/strukturag/libde265/releases/download/v$version/libde265-$version.tar.gz)
+sha256=(fd48a927e94ed74fc7ce8829d222b9d8599fcbfe8b6448ba66705babc56ab219)
+md5=(e9a8ccb8185b5191e712b8a5fa1d1bfc)
+depends=(glibc gcc)
+makedepends=(cmake)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

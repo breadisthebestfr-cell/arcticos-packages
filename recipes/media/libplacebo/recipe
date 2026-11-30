@@ -1,0 +1,29 @@
+# BLFS 13.1: libplacebo (mpv's video drawing: scaling, colours, HDR)
+name=libplacebo
+version=7.360.1
+release=1
+description="GPU video rendering library (used by mpv)"
+url=https://code.videolan.org/videolan/libplacebo
+license="LGPL-2.1-or-later"
+groups=(media)
+source=(libplacebo-$version.tar.gz::https://github.com/haasn/libplacebo/archive/v$version/libplacebo-$version.tar.gz)
+sha256=(d05fdf90bea2f629eaa2d115e909fd356388ac639e54f77b87a018a6d76224bd)
+md5=(e0fa1b52f8d7b7ba51373e9a639ca966)
+depends=(glibc glslang vulkan-loader lcms2)
+makedepends=(meson ninja glad vulkan-headers python)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release \
+        -D tests=true       \
+        -D demos=false
+  ninja
+}
+check() { cd build; ninja test; }
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

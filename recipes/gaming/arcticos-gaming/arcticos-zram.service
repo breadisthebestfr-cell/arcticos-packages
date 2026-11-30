@@ -1,0 +1,16 @@
+[Unit]
+Description=Compressed swap in RAM (zram)
+Documentation=man:zramctl(8)
+DefaultDependencies=no
+Before=swap.target shutdown.target
+Conflicts=shutdown.target
+After=systemd-modules-load.service systemd-udevd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/arcticos/arcticos-zram start
+ExecStop=/usr/libexec/arcticos/arcticos-zram stop
+
+[Install]
+WantedBy=swap.target

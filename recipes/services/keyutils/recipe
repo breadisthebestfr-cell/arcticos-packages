@@ -1,0 +1,20 @@
+# BLFS 13.1: keyutils (the kernel's key store; libblockdev/UDisks use it
+# for encrypted disks)
+name=keyutils
+version=1.6.3
+release=1
+description="Linux key management utilities"
+url=https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(services)
+source=(https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git/snapshot/keyutils-$version.tar.gz)
+sha256=(a61d5706136ae4c05bd48f86186bcfdbd88dd8bd5107e3e195c924cfc1b39bb4)
+md5=(6b70b2b381c1b6d9adfaf66d5d3e7c00)
+depends=(glibc)
+
+build() {
+  make
+}
+package() {
+  make DESTDIR="$PKG" NO_ARLIB=1 LIBDIR=/usr/lib BINDIR=/usr/bin SBINDIR=/usr/sbin install
+}

@@ -1,0 +1,28 @@
+# BLFS 13.1: libevdev (reads keyboard/mouse/gamepad events; libinput needs it)
+name=libevdev
+version=1.13.6
+release=1
+description="Wrapper library for kernel input devices"
+url=https://www.freedesktop.org/wiki/Software/libevdev/
+license="MIT"
+groups=(desktop)
+source=(https://www.freedesktop.org/software/libevdev/libevdev-$version.tar.xz)
+sha256=(73f215eccbd8233f414737ac06bca2687e67c44b97d2d7576091aa9718551110)
+md5=(4202ff132e3efe95fe9ca2c4f8f119f7)
+depends=(glibc)
+makedepends=(meson ninja python)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                  \
+        --prefix=/usr             \
+        --buildtype=release       \
+        -D documentation=disabled \
+        -D tests=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

@@ -1,0 +1,29 @@
+# BLFS 13.1 "Qt6", one module (qtgraphs) of Qt 6.12.1. ArcticOS: Qt is built per
+# module (not the book's single qt-everywhere tarball) so an update only
+# rebuilds what changed, and installed in /usr (not /opt/qt6) like any other
+# library; the paths come from qtbase's settings.
+name=qtgraphs
+version=6.12.1
+release=1
+description="Qt Graphs (charts in 2D and 3D; kinfocenter)"
+url=https://www.qt.io
+license="LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+groups=(qt)
+source=(https://download.qt.io/official_releases/qt/${version%.*}/$version/submodules/qtgraphs-everywhere-src-$version.tar.xz)
+sha256=(41bf52c13ab64e69037604187ba8d20463b9d1db292d8e2ad89e1be04a14298d)
+md5=(4b3e8f69d725354934fd965632de503a)
+depends=(qtbase qtdeclarative qtquick3d qtshadertools)
+makedepends=(cmake ninja)
+
+build() {
+  cmake -B build -G Ninja -D QT_BUILD_EXAMPLES=OFF -D QT_GENERATE_SBOM=OFF
+  cmake --build build
+}
+package() {
+  DESTDIR="$PKG" cmake --install build
+  # the tools users run get a "6" name in /usr/bin (qmake6, ...), as on Arch
+  if [[ -f build/user_facing_tool_links.txt ]]; then
+    (cd "$PKG" && while read -r _line; do [[ -z $_line ]] || ln -s $_line; done < "$S"/build/user_facing_tool_links.txt)
+  fi
+  find "$PKG"/usr/lib -name '*.prl' -exec sed -i -e '/^QMAKE_PRL_BUILD_DIR/d' {} \;
+}

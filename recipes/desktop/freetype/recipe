@@ -1,0 +1,38 @@
+# BLFS 13.1: FreeType (draws font glyphs). HarfBuzz is loaded at run time
+# (--with-harfbuzz=dynamic), so the two don't depend on each other to build.
+name=freetype
+version=2.14.3
+release=2
+description="Font rendering library (64 + 32-bit)"
+url=https://freetype.org
+license="FTL OR GPL-2.0-or-later"
+groups=(desktop)
+source=(https://downloads.sourceforge.net/freetype/freetype-$version.tar.xz)
+sha256=(36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f)
+md5=(5e78e6fdce5a61d3075e4c25e9852f84)
+depends=(glibc zlib bzip2 libpng)
+makedepends=(pkgconf)
+
+prepare() {
+  sed -ri "s:.*(AUX_MODULES.*valid):\1:" modules.cfg
+  sed -r "s:.*(#.*SUBPIXEL_RENDERING) .*:\1:" \
+      -i include/freetype/config/ftoption.h
+}
+build() {
+  ./configure --prefix=/usr            \
+              --disable-static         \
+              --enable-freetype-config \
+              --with-harfbuzz=dynamic
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # ArcticOS (B11): 32-bit copy for Steam; only the libraries go into the package
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --disable-static \
+              --with-harfbuzz=no --with-brotli=no \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

@@ -1,0 +1,77 @@
+# BLFS 13.1: FFmpeg (plays, records and converts audio and video; Qt
+# Multimedia, video thumbnails in Dolphin, screen recording in Spectacle and
+# most video players use its libraries)
+name=ffmpeg
+version=9.0.1
+release=2
+description="Audio/video codec libraries and the ffmpeg converter"
+url=https://ffmpeg.org
+license="GPL-3.0-or-later"
+groups=(media)
+source=(https://ffmpeg.org/releases/ffmpeg-$version.tar.xz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/ffmpeg-$version-chromium_method-1.patch)
+sha256=(cf38e0e28c7e5605942c4a77755349b0145804a397af37eb1fb4c77cb237f635
+        ba75bed1121425b15b485c0af10673900ab9df48d86e64a706aff3ef94f2e139)
+md5=(3ed2aab5ce5d18a3c5e0d22d8ca3fadb -)
+depends=(glibc alsa-lib bzip2 zlib xz openssl freetype libass libdrm libva
+         vulkan-loader libxcb libX11 libvorbis libogg opus lame libvpx
+         x264 x265 dav1d libaom svt-av1)
+makedepends=(nasm pkgconf vulkan-headers)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/ffmpeg-$version-chromium_method-1.patch
+}
+# ArcticOS: release 2 (owner, 2026-11-30, before the public package repo):
+# no --enable-nonfree and no --enable-libfdk-aac (the book has both). FFmpeg
+# itself marks a build with them as not allowed to be shared ("nonfree"),
+# and the packages are now published. AAC is encoded by FFmpeg's own "aac"
+# encoder; decoding never used fdk-aac. fdk-aac stays installed for
+# PipeWire's Bluetooth AAC (that combination may be shared).
+# ArcticOS: --enable-vaapi, --enable-vulkan and --enable-libdrm are named
+# outright (configure would only use them if it happens to find them):
+# hardware video decoding on the Radeon through Mesa (VA-API, and Vulkan
+# video for players like mpv), and "kmsgrab" screen capture. With them named,
+# configure stops with an error instead of quietly building without them.
+build() {
+  ./configure --prefix=/usr        \
+              --enable-gpl         \
+              --enable-version3    \
+              --disable-static     \
+              --enable-shared      \
+              --disable-debug      \
+              --enable-libaom      \
+              --enable-libass      \
+              --enable-libfreetype \
+              --enable-libmp3lame  \
+              --enable-libopus     \
+              --enable-libvorbis   \
+              --enable-libvpx      \
+              --enable-libx264     \
+              --enable-libx265     \
+              --enable-openssl     \
+              --enable-libdav1d    \
+              --enable-libsvtav1   \
+              --enable-vaapi       \
+              --enable-vulkan      \
+              --enable-libdrm      \
+              --ignore-tests=enhanced-flv-av1,enhanced-flv-multitrack \
+              --docdir=/usr/share/doc/ffmpeg-$version
+  make
+  gcc tools/qt-faststart.c -o tools/qt-faststart
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -v -m755    tools/qt-faststart "$PKG"/usr/bin
+  install -v -m755 -d           "$PKG"/usr/share/doc/ffmpeg-$version
+  install -v -m644    doc/*.txt "$PKG"/usr/share/doc/ffmpeg-$version
+  # ArcticOS: make sure the hardware video decoding really got built in
+  # (the decoders' list is in config_components.h)
+  grep -q '^#define CONFIG_VAAPI 1' config.h
+  grep -q '^#define CONFIG_H264_VAAPI_HWACCEL 1' config_components.h
+  grep -q '^#define CONFIG_AV1_VAAPI_HWACCEL 1' config_components.h
+  grep -q '^#define CONFIG_VULKAN 1' config.h
+  # ArcticOS: a build that may be shared (no "nonfree" parts)
+  ! grep -q 'enable-nonfree' config.h
+  grep -q '^#define CONFIG_NONFREE 0' config.h
+  grep -q '^#define CONFIG_AAC_ENCODER 1' config_components.h
+}

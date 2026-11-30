@@ -1,0 +1,34 @@
+# BLFS 13.1 "Building Plasma" (ksshaskpass), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=ksshaskpass
+version=6.8.3
+release=1
+description="Asks for SSH key passphrases in a window"
+url=https://invent.kde.org/plasma/ksshaskpass
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/ksshaskpass-$version.tar.xz)
+sha256=(93acd43cc199d26714f770e5e0ce0833aee1db9ed009a3d1e96fdd0eea3e3128)
+depends=(kconfig kcoreaddons ki18n kwidgetsaddons qtkeychain qtbase)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

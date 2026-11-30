@@ -1,0 +1,24 @@
+# MLFS 13.1, 8.25 MPC
+name=mpc
+version=1.4.1
+release=1
+description="Multiple-precision complex arithmetic library"
+license="LGPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/mpc/mpc-$version.tar.xz)
+sha256=(91204cd32f164bd3b7c992d4a6a8ce6519511aadab30f78b6982d0bf8d73e931)
+depends=(gmp mpfr)
+
+options=(checkfatal)   # the book: never skip, must pass
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/mpc-$version
+  make
+  make html
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make DESTDIR="$PKG" install-html
+}

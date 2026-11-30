@@ -1,0 +1,20 @@
+# BLFS 13.1: xcb-util-image (XCB helper library; Qt's X11 support needs it)
+name=xcb-util-image
+version=0.4.1
+release=1
+description="XCB image helpers"
+url=https://xcb.freedesktop.org
+license="MIT"
+groups=(desktop)
+source=(https://xorg.freedesktop.org/archive/individual/lib/xcb-util-image-$version.tar.xz)
+sha256=(ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d)
+md5=(a67bfac2eff696170259ef1f5ce1b611)
+depends=(glibc libxcb xcb-util)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,36 @@
+# BLFS 13.1: libheif (HEIF/HEIC pictures, the format iPhones save photos in,
+# and AVIF; kimageformats can use it so Gwenview and Dolphin open them)
+name=libheif
+version=1.23.1
+release=1
+description="HEIF and AVIF image file library"
+url=https://github.com/strukturag/libheif
+license="LGPL-3.0-or-later"
+groups=(media)
+source=(https://github.com/strukturag/libheif/releases/download/v$version/libheif-$version.tar.gz)
+sha256=(0de0327f60fcd47de90d5654c6fe152232738d60d84fe084ec3e0f35e03b166a)
+md5=(26fd31d0591ab927ef1a638de64cb2da)
+depends=(glibc gcc libde265 x265 libaom dav1d libjpeg-turbo libpng openjpeg libwebp)
+makedepends=(cmake ninja)
+
+# ArcticOS: -D WITH_DAV1D=ON (the book's option: dav1d is already in ArcticOS
+# and decodes AV1 pictures faster than libaom)
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D WITH_GDK_PIXBUF=OFF       \
+        -D WITH_OpenH264_DECODER=OFF \
+        -D WITH_DAV1D=ON             \
+        -G Ninja ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

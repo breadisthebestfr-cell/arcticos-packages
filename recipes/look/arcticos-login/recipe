@@ -1,0 +1,53 @@
+# ArcticOS (Look track, L3): the login screen "Glacier Glass" (approved
+# design: Login A2 on the design canvas, docs/designs/project/Login-A2.dc.html,
+# docs/06-aesthetics.md). Not part of any upstream package.
+# - an SDDM theme for SDDM's Qt 6 greeter (sddm-greeter-qt6), Qt Quick only
+#   (QtQuick, Effects, Particles, Shapes): theme/ -> /usr/share/sddm/themes/arcticos
+#   - the Rainier photo with a slow zoom (40 s each way) and a light gradient
+#   - light snowfall (about 12 particles, one small texture)
+#   - a big thin clock (Outfit 200) + date top-left, logo + wordmark top-right
+#   - a frosted glass card: really blurred photo behind it, avatar, user
+#     (list when there are several users), session (click to choose),
+#     keyboard layout pill, password + Deep Ice login button; Enter logs in,
+#     a wrong password shakes the card and says so, Caps Lock warning
+#   - the hexagon power button with a frosted Sleep / Restart / Shut down
+#     menu (only what SDDM says the PC can do)
+#   - drawn for 1440x900 and scaled with the screen; works with the keyboard
+#     alone (Tab, arrows, Enter, Esc)
+#   - theme.conf: animations / snow / blur can be switched off (theme.conf.user)
+# - /etc/sddm.conf.d/20-arcticos-theme.conf: this theme, the Bibata Ice
+#   cursor and Inter; it comes after sddm's 10-arcticos.conf (which still
+#   names Breeze), so it wins.
+# The photo and the logo PNGs come from arcticos-branding (photo: Timothy A.
+# Gonsalves, CC BY-SA 4.0, credited in /usr/share/arcticos/CREDITS); the
+# QML here is GPL-3.0-or-later.
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-login
+version=1
+release=2
+description="ArcticOS login screen (SDDM theme Glacier Glass)"
+license="GPL-3.0-or-later"
+groups=(look)
+source=(theme)
+sha256=(SKIP)
+depends=(sddm qtdeclarative qtsvg font-inter font-outfit arcticos-branding bibata-cursor-theme)
+
+package() {
+  local t=$PKG/usr/share/sddm/themes/arcticos f
+  install -d "$t"/components
+  install -m644 "$SRCDIR"/theme/{Main.qml,metadata.desktop,theme.conf,flake.svg} "$t"/
+  for f in "$SRCDIR"/theme/components/*.qml; do
+    install -m644 "$f" "$t"/components/
+  done
+  grep -qx 'Theme-Id=arcticos' "$t"/metadata.desktop
+  grep -qx 'QtVersion=6' "$t"/metadata.desktop
+
+  install -Dm644 /dev/stdin "$PKG"/etc/sddm.conf.d/20-arcticos-theme.conf << "END"
+# ArcticOS: the "Glacier Glass" login screen (package arcticos-login)
+[Theme]
+Current=arcticos
+CursorTheme=Bibata-Modern-Ice
+Font=Inter Variable
+END
+}

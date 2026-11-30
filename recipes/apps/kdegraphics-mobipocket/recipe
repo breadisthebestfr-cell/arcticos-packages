@@ -1,0 +1,31 @@
+# KDE Gear 26.08.3: kdegraphics-mobipocket (not in BLFS 13.1). Reads
+# Mobipocket e-books (.mobi) for Okular and the e-book thumbnailer.
+name=kdegraphics-mobipocket
+version=26.08.3
+release=1
+description="Mobipocket e-book library"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kdegraphics-mobipocket-$version.tar.xz)
+sha256=(ea5d978c66332fd377f97d683b4c3902133f22b7aec586fcc9e810307f2f1f38)
+depends=(qtbase)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

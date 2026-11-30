@@ -1,0 +1,35 @@
+# BLFS 13.1: PCI Utils (lspci and libpci: lists graphics card, network card
+# etc.; Plasma's Info Center and the system monitor use it). The device names
+# file pci.ids comes from hwdata.
+name=pciutils
+version=3.15.0
+release=1
+description="PCI bus utilities (lspci, setpci, libpci)"
+url=https://mj.ucw.cz/sw/pciutils/
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://mj.ucw.cz/download/linux/pci/pciutils-$version.tar.gz)
+sha256=(a42e6e3f76fb6b1f6ac2e08cdd151f6bf78bc4f6312c591f4b6ec197582ede3a)
+md5=(20b8e936cce9784444961088c8801f68)
+depends=(glibc hwdata zlib)
+
+prepare() {
+  sed -r '/INSTALL/{/PCI_IDS|update-pciids /d; s/update-pciids.8//}' \
+      -i Makefile
+}
+# ArcticOS: the ArcticOS compiler flags are passed in OPT (the Makefile
+# ignores CFLAGS from the environment).
+build() {
+  make PREFIX=/usr                \
+       SHAREDIR=/usr/share/hwdata \
+       SHARED=yes                 \
+       OPT="$CFLAGS" LDFLAGS="$LDFLAGS"
+}
+package() {
+  make PREFIX=/usr                \
+       SHAREDIR=/usr/share/hwdata \
+       SHARED=yes                 \
+       OPT="$CFLAGS" LDFLAGS="$LDFLAGS" \
+       DESTDIR="$PKG" install install-lib
+  chmod -v 755 "$PKG"/usr/lib/libpci.so
+}

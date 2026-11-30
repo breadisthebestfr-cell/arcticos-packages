@@ -1,0 +1,29 @@
+# BLFS 13.1: libXi (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libXi
+version=1.8.3
+release=2
+description="X Input extension library (64 + 32-bit)"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libXi-$version.tar.xz)
+sha256=(7ad60056f01af4f786cfe93b3a7707447711626fc8da2637bec71a90409babe5)
+md5=(2b1cde310bc361464df43276fb969adf)
+depends=(glibc libX11 libXext libXfixes)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libXi-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # ArcticOS (B11): 32-bit copy for Steam; only the libraries go into the package
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

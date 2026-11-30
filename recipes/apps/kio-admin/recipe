@@ -1,0 +1,31 @@
+# KDE Gear 26.08.3: kio-admin (not in BLFS 13.1). "Open as Administrator"
+# in Dolphin (admin:/ folders), asking for the password through polkit.
+name=kio-admin
+version=26.08.3
+release=1
+description="Administrator file access for Dolphin (admin:/)"
+url=https://apps.kde.org/
+license="BSD-3-Clause AND GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kio-admin-$version.tar.xz)
+sha256=(eda947b2a5cad3e90e30ea5b2b5480fe5a754f0ebcfc59c44cb4c21a15c2ac43)
+depends=(kio ki18n polkit-qt-1)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

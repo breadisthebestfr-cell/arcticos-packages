@@ -1,0 +1,42 @@
+# BLFS 13.1: docbook-xsl-nons (stylesheets that turn DocBook into HTML/man pages)
+name=docbook-xsl-nons
+version=1.79.2
+release=1
+description="DocBook XSL stylesheets (no namespace version)"
+url=https://github.com/docbook/xslt10-stylesheets
+license="MIT"
+groups=(desktop)
+source=(https://github.com/docbook/xslt10-stylesheets/releases/download/release/$version/docbook-xsl-nons-$version.tar.bz2
+        https://www.linuxfromscratch.org/patches/blfs/13.1/docbook-xsl-nons-$version-stack_fix-1.patch)
+sha256=(ee8b9eca0b7a8f89075832a2da7534bce8c5478fc8fc2676f512d5d87d832102
+        a92c39715c54949ba9369add1809527b8f155b7e2a2b2e30cb4b39ee715f2e30)
+md5=(2666d1488d6ced1551d15f31d7ed8c38 -)
+depends=(libxml2 docbook-xml)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/docbook-xsl-nons-$version-stack_fix-1.patch
+}
+package() {
+  D="$PKG"/usr/share/xml/docbook/xsl-stylesheets-nons-$version
+  install -v -m755 -d "$D"
+  cp -v -R VERSION assembly common eclipse epub epub3 extensions fo        \
+           highlighting html htmlhelp images javahelp lib manpages params  \
+           profiling roundtrip slides template tests tools webhelp website \
+           xhtml xhtml-1_1 xhtml5                                          \
+      "$D"
+  ln -svf VERSION "$D"/VERSION.xsl
+  install -v -m644 -D README "$PKG"/usr/share/doc/docbook-xsl-nons-$version/README.txt
+  install -v -m644    RELEASE-NOTES* NEWS* "$PKG"/usr/share/doc/docbook-xsl-nons-$version
+  # ArcticOS: the book's rewrite entries go into this package's own catalog
+  # file; docbook-xml's /etc/xml/catalog points to it (nextCatalog)
+  C="$PKG"/etc/xml/docbook-xsl-nons
+  install -v -d -m755 "$PKG"/etc/xml
+  xmlcatalog --noout --create "$C"
+  for uri in http{,s}://cdn.docbook.org/release/xsl-nons/{$version,current} \
+             http://docbook.sourceforge.net/release/xsl/current; do
+    for rewrite in System URI; do
+      xmlcatalog --noout --add "rewrite$rewrite" \
+        "$uri" "/usr/share/xml/docbook/xsl-stylesheets-nons-$version" "$C"
+    done
+  done
+}

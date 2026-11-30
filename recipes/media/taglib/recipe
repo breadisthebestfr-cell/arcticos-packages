@@ -1,0 +1,28 @@
+# BLFS 13.1: TagLib (reads and writes music tags: artist, album, cover;
+# Dolphin's info panel and the file indexer use it through kfilemetadata)
+name=taglib
+version=2.3.1
+release=1
+description="Audio metadata (tags) library"
+url=https://taglib.org
+license="LGPL-2.1-only OR MPL-1.1"
+groups=(media)
+source=(https://taglib.org/releases/taglib-$version.tar.gz)
+sha256=(a19d90e6fd41d09a0281ec0fe762d51491d7a6ccffc923c4f7868c5e647ca230)
+md5=(b189dcfcf284179c04b97a89887e0ce6)
+depends=(glibc gcc zlib)
+makedepends=(cmake utfcpp)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D BUILD_SHARED_LIBS=ON \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

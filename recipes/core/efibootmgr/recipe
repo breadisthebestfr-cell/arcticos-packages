@@ -1,0 +1,22 @@
+# BLFS 13.1: efibootmgr (adds ArcticOS to the PC's UEFI boot menu; the
+# installer's grub-install uses it)
+name=efibootmgr
+version=18
+release=1
+description="Manage the UEFI boot menu"
+url=https://github.com/rhboot/efibootmgr
+license="GPL-2.0-or-later"
+groups=(core)
+source=(efibootmgr-$version.tar.gz::https://github.com/rhboot/efibootmgr/archive/$version/efibootmgr-$version.tar.gz)
+sha256=(442867d12f8525034a404fc8af3036dba8e1fc970998af2486c3b940dfad0874)
+md5=(e170147da25e1d5f72721ffc46fe4e06)
+depends=(efivar popt)
+
+# ArcticOS: EFIDIR=arcticos (the book's example says LFS): the folder under
+# /boot/efi/EFI and the boot menu name
+build() {
+  make EFIDIR=arcticos EFI_LOADER=grubx64.efi
+}
+package() {
+  make install EFIDIR=arcticos DESTDIR="$PKG"
+}

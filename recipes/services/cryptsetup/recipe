@@ -1,0 +1,23 @@
+# BLFS 13.1: cryptsetup (encrypted disks, LUKS; Dolphin can then open
+# encrypted USB sticks through UDisks)
+name=cryptsetup
+version=2.8.7
+release=1
+description="Disk encryption setup tool (LUKS, dm-crypt)"
+url=https://gitlab.com/cryptsetup/cryptsetup
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://www.kernel.org/pub/linux/utils/cryptsetup/v${version%.*}/cryptsetup-$version.tar.xz)
+sha256=(e776f0d381e86ca61042c457069491fe8e0ac286780c7c3b1e4f9921abc961da)
+md5=(a9a19068e4db32f77c0ab95c378ab290)
+depends=(glibc json-c lvm2 popt openssl util-linux)
+
+build() {
+  ./configure --prefix=/usr       \
+              --disable-ssh-token \
+              --disable-asciidoc
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,19 @@
+# ArcticOS: Inter, the interface font of the ArcticOS design (docs/06)
+name=font-inter
+version=4.1
+release=1
+description="Inter typeface (variable, upright + italic)"
+url=https://rsms.me/inter/
+license="OFL-1.1"
+groups=(desktop)
+source=(https://github.com/rsms/inter/releases/download/v$version/Inter-$version.zip)
+sha256=(9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e)
+depends=(fontconfig)
+
+package() {
+  install -vdm755 "$PKG"/usr/share/fonts/inter "$PKG"/usr/share/licenses/font-inter
+  find . -name 'InterVariable*.ttf' -not -path '*/web/*' \
+       -exec install -vm644 {} "$PKG"/usr/share/fonts/inter/ \;
+  ls "$PKG"/usr/share/fonts/inter/InterVariable.ttf > /dev/null
+  install -vm644 LICENSE.txt "$PKG"/usr/share/licenses/font-inter/
+}

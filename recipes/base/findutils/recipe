@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.64 Findutils
+name=findutils
+version=4.11.0
+release=1
+description="GNU find, xargs, locate"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/findutils/findutils-$version.tar.xz)
+sha256=(bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr --localstatedir=/var/lib/locate
+  make
+}
+check() { chown -R tester .; su tester -c "PATH=$PATH make check -k"; }
+package() { make DESTDIR="$PKG" install; }

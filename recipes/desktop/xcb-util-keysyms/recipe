@@ -1,0 +1,20 @@
+# BLFS 13.1: xcb-util-keysyms (XCB helper library; Qt's X11 support needs it)
+name=xcb-util-keysyms
+version=0.4.1
+release=1
+description="XCB key symbol helpers"
+url=https://xcb.freedesktop.org
+license="MIT"
+groups=(desktop)
+source=(https://xorg.freedesktop.org/archive/individual/lib/xcb-util-keysyms-$version.tar.xz)
+sha256=(7c260a5294412aed429df1da2f8afd3bd07b7cba3fec772fba15a613a6d5c638)
+md5=(fbdc05f86f72f287ed71b162f1a9725a)
+depends=(glibc libxcb)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

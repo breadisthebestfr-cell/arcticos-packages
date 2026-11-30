@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.14 M4
+name=m4
+version=1.4.21
+release=1
+description="GNU macro processor"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/m4/m4-$version.tar.xz)
+sha256=(f25c6ab51548a73a75558742fb031e0625d6485fe5f9155949d6486a2408ab66)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

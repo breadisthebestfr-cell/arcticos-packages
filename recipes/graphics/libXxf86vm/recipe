@@ -1,0 +1,28 @@
+# BLFS: libXxf86vm (Xorg library, 64 + 32-bit)
+name=libXxf86vm
+version=1.1.7
+release=1
+description="X11 XFree86 video mode extension library (64 + 32-bit)"
+url=https://www.x.org
+license="MIT"
+groups=(graphics)
+source=(https://www.x.org/releases/individual/lib/libXxf86vm-$version.tar.xz)
+sha256=(ae50c0f669e0af5a67cc4cd0f54f21d64a64d2660af883e80e95d3fe51b945d8)
+depends=(glibc libXext)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # 32-bit: only the libraries go into the package
+  make distclean
+  CC="gcc -m32" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu \
+              --disable-static
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

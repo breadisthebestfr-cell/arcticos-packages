@@ -1,0 +1,18 @@
+# MLFS 13.1, 8.39 Grep
+name=grep
+version=3.12
+release=1
+description="GNU grep"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/grep/grep-$version.tar.xz)
+sha256=(2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9)
+depends=(glibc pcre2)
+
+prepare() { sed -i "s/echo/#echo/" src/egrep.sh; }
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

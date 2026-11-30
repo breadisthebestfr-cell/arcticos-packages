@@ -1,0 +1,28 @@
+# ArcticOS (B11 part 3): cargo-c, cargo's helper for building C libraries
+# out of Rust code (cargo cbuild / cinstall). librsvg's build needs it
+# (BLFS: "cargo-c" page). ArcticOS: cargo-c's own ready-made build
+# (static, no libraries needed), like the rust recipe, not built from
+# source: that pulls in all of cargo itself (hundreds of crates, libgit2,
+# OpenSSL) for a build-only tool. The pinned SHA-256 is the one GitHub
+# lists for the release file (v0.10.28, 2026-11-24). Build tool only.
+name=cargo-c
+version=0.10.28
+release=1
+description="cargo cbuild/cinstall: build C libraries from Rust (build tool)"
+url=https://github.com/lu-zero/cargo-c
+license="MIT"
+groups=(gaming)
+source=(cargo-c-$version-x86_64-unknown-linux-musl.tar.gz::https://github.com/lu-zero/cargo-c/releases/download/v$version/cargo-c-x86_64-unknown-linux-musl.tar.gz)
+sha256=(debde8114216946e3f48cd8ec0c92e79734ec728baacd73e99d2889b56f18b3b)
+depends=(rust)
+
+package() {
+  # (the archive has no top folder, so frost's own unpacking skips it)
+  mkdir bin
+  tar -xzf "$SRCDIR"/cargo-c-$version-x86_64-unknown-linux-musl.tar.gz -C bin
+  local b
+  for b in cargo-capi cargo-cbuild cargo-cinstall cargo-ctest; do
+    install -Dm755 bin/$b "$PKG"/usr/bin/$b
+  done
+  [[ $("$PKG"/usr/bin/cargo-cbuild --version) == *$version* ]]
+}

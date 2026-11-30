@@ -1,0 +1,46 @@
+# MLFS 13.1, 8.21 Pkgconf
+name=pkgconf
+version=3.0.5
+release=1
+description="pkg-config compatible library finder (64 + 32-bit personalities)"
+license="ISC"
+groups=(base)
+source=(https://distfiles.ariadne.space/pkgconf/pkgconf-$version.tar.xz
+        https://github.com/mesonbuild/meson/releases/download/1.12.0/meson-1.12.0.tar.gz)
+sha256=(3acd3a8a3cce65a8d620321855d92fb602e026cbe8e13ee36bdec58483b59ace
+        88afe0c20e52030218924ac37d0c81c59b4b5f3ae3752c8c6d7470c7d365886c)
+depends=(glibc)
+
+makedepends=(python ninja)
+build() {
+  tar -xf "$SRCDIR"/meson-1.12.0.tar.gz
+  mkdir build
+  cd    build
+  python3 ../meson-1.12.0/meson.py setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+check() { cd build; ninja test; }
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  mv "$PKG"/usr/share/doc/pkgconf{,-$version}
+  ln -sfv pkgconf   "$PKG"/usr/bin/pkg-config
+  ln -sfv pkgconf.1 "$PKG"/usr/share/man/man1/pkg-config.1
+  ln -sfv pkgconf "$PKG"/usr/bin/i686-pc-linux-gnu-pkg-config
+  ln -sfv pkgconf "$PKG"/usr/bin/x86_64-pc-linux-gnu-pkg-config
+  mkdir -pv "$PKG"/usr/share/pkgconfig/personality.d
+  cat > "$PKG"/usr/share/pkgconfig/personality.d/i686-pc-linux-gnu.personality << EOF2
+Triplet: i686-pc-linux-gnu
+SysrootDir: /
+DefaultSearchPaths: /usr/lib32/pkgconfig:/usr/share/pkgconfig
+SystemIncludePaths: /usr/include
+SystemLibraryPaths: /usr/lib32
+EOF2
+  cat > "$PKG"/usr/share/pkgconfig/personality.d/x86_64-pc-linux-gnu.personality << EOF2
+Triplet: x86_64-pc-linux-gnu
+SysrootDir: /
+DefaultSearchPaths: /usr/lib/pkgconfig:/usr/share/pkgconfig
+SystemIncludePaths: /usr/include
+SystemLibraryPaths: /usr/lib
+EOF2
+}

@@ -1,0 +1,6 @@
+# ArcticOS: KDE's Welcome Center doesn't open by itself (owner, 2026-11-29)
+# until ArcticOS has its own Welcome app (approved design). It reads this as
+# "already seen" (and no "Plasma was updated" page); it stays in the menu.
+[General]
+LastSeenVersion=6.8.3
+ShowUpdatePage=false

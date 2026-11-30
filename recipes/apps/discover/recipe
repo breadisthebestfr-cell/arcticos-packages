@@ -1,0 +1,42 @@
+# Plasma 6.8.3: Discover (not in BLFS 13.1; a Plasma tarball, owned by apps).
+# The app store, here for Flatpak (Flathub) apps and KDE add-ons (themes,
+# widgets). ArcticOS: no PackageKit backend (frost manages the system), no
+# fwupd (firmware updates), Snap, rpm-ostree or Alpine backends.
+name=discover
+version=6.8.3
+release=1
+description="KDE software center (Flatpak apps and KDE add-ons)"
+url=https://apps.kde.org/discover/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/plasma/$version/discover-$version.tar.xz)
+sha256=(cfb851d648d634622ed7df686110678ecd915bc893f0dda5a59a4f94c4258807)
+depends=(kirigami kcoreaddons kconfig kcrash kdbusaddons ki18n karchive kxmlgui kio kcmutils kidletime knotifications purpose kstatusnotifieritem kiconthemes kuserfeedback attica knewstuff kitemmodels kirigami-addons appstream flatpak qcoro qtdeclarative)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+# ArcticOS: no CMAKE_SKIP_INSTALL_RPATH here (the other KDE recipes use it).
+# Discover keeps its own libraries (libDiscoverCommon, libDiscoverNotifiers)
+# in /usr/lib/plasma-discover and sets an rpath to that folder on purpose;
+# without it plasma-discover can't start (found in the B8d part 4 practice).
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_PackageKitBackend=OFF      \
+        -D BUILD_FlatpakBackend=ON          \
+        -D BUILD_FwupdBackend=OFF           \
+        -D BUILD_SnapBackend=OFF            \
+        -D BUILD_RpmOstreeBackend=OFF       \
+        -D BUILD_AlpineApkBackend=OFF       \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

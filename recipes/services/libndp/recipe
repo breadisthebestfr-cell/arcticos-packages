@@ -1,0 +1,23 @@
+# BLFS 13.1: libndp (IPv6 neighbour discovery; required by NetworkManager)
+name=libndp
+version=1.9
+release=1
+description="Library for the IPv6 Neighbor Discovery Protocol"
+url=http://libndp.org
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(http://libndp.org/files/libndp-$version.tar.gz)
+sha256=(a8ab214e01dc3a9b615276905395637f391298c84d77651f0cbf0b1082dd2dd4)
+md5=(9d486750569e7025e5d0afdcc509b93c)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr        \
+              --sysconfdir=/etc    \
+              --localstatedir=/var \
+              --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

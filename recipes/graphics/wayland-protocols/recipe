@@ -1,0 +1,18 @@
+# BLFS: wayland-protocols (extra Wayland protocol XML files; data only)
+name=wayland-protocols
+version=1.50
+release=1
+description="Additional Wayland protocols"
+url=https://wayland.freedesktop.org
+license=MIT
+groups=(graphics)
+source=(https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/$version/downloads/wayland-protocols-$version.tar.xz)
+sha256=(4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5)
+depends=()
+makedepends=(meson ninja wayland)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release -D tests=false
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

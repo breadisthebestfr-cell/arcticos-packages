@@ -1,0 +1,25 @@
+# BLFS 13.1: Cairo (2D drawing library; GTK3 and Pango draw with it).
+# Built after HarfBuzz, as the book asks, so Pango can use it.
+name=cairo
+version=1.18.4
+release=1
+description="2D graphics library (drawing for GTK programs)"
+url=https://www.cairographics.org
+license="LGPL-2.1-only OR MPL-1.1"
+groups=(gtk)
+source=(https://www.cairographics.org/releases/cairo-$version.tar.xz)
+sha256=(445ed8208a6e4823de1226a74ca319d3600e83f6369f99b14265006599c32ccb)
+md5=(db575fb41bbda127e0147e401f36f8ac)
+depends=(glibc libpng pixman fontconfig freetype glib libX11 libXext libXrender libxcb zlib)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

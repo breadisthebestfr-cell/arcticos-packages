@@ -1,0 +1,22 @@
+# BLFS 13.1: libass (draws styled ASS/SSA subtitles; FFmpeg uses it)
+name=libass
+version=0.17.5
+release=1
+description="ASS/SSA subtitle rendering library"
+url=https://github.com/libass/libass
+license="ISC"
+groups=(media)
+source=(https://github.com/libass/libass/releases/download/$version/libass-$version.tar.xz)
+sha256=(2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc)
+md5=(d9aeb9dac0ca97acbaae96c35af4013b)
+depends=(glibc freetype fribidi fontconfig harfbuzz)
+makedepends=(nasm)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+}

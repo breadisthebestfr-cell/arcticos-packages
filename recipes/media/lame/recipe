@@ -1,0 +1,27 @@
+# BLFS 13.1: LAME (MP3 encoder; FFmpeg uses it to write MP3 files, and
+# libsndfile can use it later for MP3 support)
+name=lame
+version=3.100
+release=1
+description="MP3 audio encoder library and tool"
+url=https://lame.sourceforge.io
+license="LGPL-2.0-or-later"
+groups=(media)
+source=(https://downloads.sourceforge.net/lame/lame-$version.tar.gz)
+sha256=(ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e)
+md5=(83e260acbe4389b54fe08e0bdbf7cddb)
+depends=(glibc ncurses)
+
+prepare() {
+  sed -i -e 's/^\(\s*hardcode_libdir_flag_spec\s*=\).*/\1/' configure
+}
+build() {
+  ./configure --prefix=/usr --enable-mp3rtp --disable-static
+  make
+}
+check() {
+  LD_LIBRARY_PATH=libmp3lame/.libs make test
+}
+package() {
+  make pkghtmldir=/usr/share/doc/lame-$version DESTDIR="$PKG" install
+}

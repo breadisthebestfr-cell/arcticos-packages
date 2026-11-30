@@ -1,0 +1,41 @@
+# ArcticOS (B11): Feral's GameMode (not in BLFS), 64 + 32-bit. While a game
+# runs it switches the CPU to "performance", raises the game's priority and
+# tells the GPU driver to clock up. Games start it with gamemoderun (or
+# Steam's "gamemoderun %command%"); MangoHud/the ArcticOS settings switch it
+# on for every game later in B11. The 32-bit part is only the libraries that
+# 32-bit games load (Arch's lib32-gamemode way). Users in the "gamemode"
+# group (its sysusers.d file makes it) may change the CPU governor without a
+# password (its polkit rule).
+name=gamemode
+version=1.8.2
+release=1
+description="Optimises the system for games while they run (64 + 32-bit)"
+url=https://github.com/FeralInteractive/gamemode
+license="BSD-3-Clause"
+groups=(gaming)
+source=(https://github.com/FeralInteractive/gamemode/releases/download/$version/gamemode-$version.tar.xz)
+sha256=(98cd1bcf6101c92fe87f974c7776af23c7e18f29ce6ecfe572b1c39dcde5c181)
+depends=(glibc dbus systemd inih polkit)
+makedepends=(meson ninja appstream)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release \
+        -D with-examples=false \
+        -D with-sd-bus-provider=systemd
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # 32-bit: only the libraries 32-bit games load
+  meson setup build32 --prefix=/usr --buildtype=release --cross-file=lib32 \
+        -D with-examples=false -D with-util=false \
+        -D with-sd-bus-provider=no-daemon \
+        -D with-pam-renicing=false \
+        -D with-systemd-user-unit=false -D with-systemd-group=false
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  install -d "$PKG"/usr/lib32
+  cp -av DESTDIR/usr/lib32/libgamemode* "$PKG"/usr/lib32/
+  [[ -e "$PKG"/usr/lib32/libgamemodeauto.so.0 && -e "$PKG"/usr/lib/libgamemodeauto.so.0 ]]
+  grep -rq gamemode "$PKG"/usr/lib/sysusers.d/
+}

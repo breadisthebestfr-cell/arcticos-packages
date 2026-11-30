@@ -1,0 +1,109 @@
+# ArcticOS (B11 part 3): LACT, the GPU control panel (the "Linux AMDGPU
+# Controller"): live GPU readings, fan curves, power limit, clocks and
+# voltage, power profiles, per-game profiles. Its root service (lactd)
+# changes the settings and puts them back at every start; the window
+# ("LACT" in the menu) talks to it. Users in the wheel group may change
+# settings (lactd's default). Not in BLFS. Built from source:
+# LACT's own ready-made packages need libdisplay-info.so.2/.so.3 and
+# ArcticOS has 0.4 (.so.4).
+# Sources:
+# - LACT's release tag (v0.10.1, GitHub archive)
+# - every Rust library ("crate") its Cargo.lock lists, from crates.io, each
+#   checked against the SHA-256 in Cargo.lock: the list is in crates.txt,
+#   made with scripts/cargo-crates.py from LACT's Cargo.lock
+# - the two libraries Cargo.lock takes from git (no checksum there), as
+#   GitHub archives of the exact commits: nvml-wrapper eb47417 (NVIDIA
+#   support, loaded only when an NVIDIA driver is there) and LACT's
+#   zbus_polkit fork cebdd40
+# The build is offline (cargo --offline --locked): everything comes from a
+# "vendor" folder made in prepare(). Building needs Rust and libclang (LACT
+# reads Intel's and NVIDIA's C headers with bindgen).
+# ArcticOS: built without LACT's "display-info" part (monitor details on
+# its info page): its Rust binding (libdisplay-info-sys 0.3) accepts only
+# libdisplay-info < 0.4, and ArcticOS has 0.4.0 (found in practice,
+# 2026-11-29). GPU readings and settings don't use it.
+# ArcticOS: lactd is switched on (it only starts the daemon, it doesn't
+# change any setting until you do). Overclocking/undervolting an AMD GPU
+# also needs amdgpu.ppfeaturemask=0xffffffff on the kernel command line
+# (not set here; fan curves and the power limit work without it).
+name=lact
+version=0.10.1
+release=1
+description="GPU control panel: readings, fan curves, power limit, clocks"
+url=https://github.com/ilya-zlobintsev/LACT
+license="MIT"
+groups=(gaming)
+_nvml=eb47417eede43443f139053479618e96ad32893d
+_polkit=cebdd40f9f91780816427922e6c8aa41b4d59e66
+source=(lact-$version.tar.gz::https://github.com/ilya-zlobintsev/LACT/archive/v$version.tar.gz
+        nvml-wrapper-$_nvml.tar.gz::https://github.com/rust-nvml/nvml-wrapper/archive/$_nvml.tar.gz
+        zbus_polkit-$_polkit.tar.gz::https://github.com/ilya-zlobintsev/zbus_polkit/archive/$_polkit.tar.gz)
+sha256=(cbbbd0336fb65ce539ea29d99fe2e38f7c82de08c07d26dfab355735a88d853c
+        59a7089c2e1ea69f1e354d50738378ebd4e41e02242ea4d00b03149483811d65
+        0774e9513f933321790dac98e6985b2584f1717a876b4b89fe604e6536e20f59)
+while read -r _n _v _s; do
+  source+=("$_n-$_v.crate::https://static.crates.io/crates/$_n/$_n-$_v.crate")
+  sha256+=("$_s")
+done < "$(dirname "${BASH_SOURCE[0]}")/crates.txt"
+unset _n _v _s
+depends=(glibc gcc gtk4 libadwaita librsvg glib pango cairo graphene
+         libdrm hwdata vulkan-tools polkit systemd)
+makedepends=(rust clang pkgconf)
+
+prepare() {
+  local V=$PWD/vendor f d
+  mkdir "$V"
+  # crates.io crates: unpacked as name-version/ with their Cargo.lock sum
+  for f in "$SRCDIR"/*.crate; do
+    tar -xzf "$f" -C "$V"
+    d=$(basename "$f" .crate)
+    [[ -f $V/$d/Cargo.toml ]]
+    printf '{"files":{},"package":"%s"}' "$(sha256sum "$f" | cut -d' ' -f1)" \
+      > "$V/$d/.cargo-checksum.json"
+  done
+  # the git ones (no package sum: cargo checks none for git sources)
+  mkdir git
+  tar -xzf "$SRCDIR"/nvml-wrapper-$_nvml.tar.gz -C git
+  tar -xzf "$SRCDIR"/zbus_polkit-$_polkit.tar.gz -C git
+  # (named like "cargo vendor" names them: nvml-wrapper finds -sys at
+  # ../nvml-wrapper-sys, as in its git repository)
+  cp -r git/nvml-wrapper-$_nvml/nvml-wrapper "$V"/nvml-wrapper
+  cp -r git/nvml-wrapper-$_nvml/nvml-wrapper-sys "$V"/nvml-wrapper-sys
+  cp -r git/zbus_polkit-$_polkit "$V"/zbus_polkit
+  for d in nvml-wrapper nvml-wrapper-sys zbus_polkit; do
+    echo '{"files":{},"package":null}' > "$V/$d/.cargo-checksum.json"
+  done
+  mkdir -p .cargo
+  cat > .cargo/config.toml << END
+[source.crates-io]
+replace-with = "vendored"
+[source."git+https://github.com/rust-nvml/nvml-wrapper.git?rev=$_nvml"]
+git = "https://github.com/rust-nvml/nvml-wrapper.git"
+rev = "$_nvml"
+replace-with = "vendored"
+[source."git+https://github.com/ilya-zlobintsev/zbus_polkit?branch=fix-uid-type"]
+git = "https://github.com/ilya-zlobintsev/zbus_polkit"
+branch = "fix-uid-type"
+replace-with = "vendored"
+[source.vendored]
+directory = "$V"
+END
+  # rust-toolchain.toml asks rustup for Rust 1.97.0: there is no rustup,
+  # the system's Rust is used
+  rm -f rust-toolchain.toml
+}
+build() {
+  export CARGO_HOME=$PWD/.cargo-home
+  cargo build -p lact --release --offline --locked \
+        --no-default-features --features lact-gui,nvidia
+}
+package() {
+  make DESTDIR="$PKG" PREFIX=/usr install
+  # absolute path (lactd.service says "lact daemon")
+  sed -i 's|^ExecStart=lact |ExecStart=/usr/bin/lact |' "$PKG"/usr/lib/systemd/system/lactd.service
+  grep -qx 'ExecStart=/usr/bin/lact daemon' "$PKG"/usr/lib/systemd/system/lactd.service
+  install -d "$PKG"/etc/systemd/system/multi-user.target.wants
+  ln -s /usr/lib/systemd/system/lactd.service \
+        "$PKG"/etc/systemd/system/multi-user.target.wants/lactd.service
+  install -Dm644 LICENSE "$PKG"/usr/share/licenses/lact/LICENSE
+}

@@ -1,0 +1,30 @@
+# BLFS: GLib (core utility library of GNOME/GTK; WirePlumber is built on it,
+# KDE and Flatpak need it later). 64-bit only for now.
+name=glib
+version=2.90.2
+release=1
+description="GLib, GObject and GIO low-level libraries"
+url=https://gitlab.gnome.org/GNOME/glib
+license="LGPL-2.1-or-later"
+groups=(audio)
+source=(https://download.gnome.org/sources/glib/${version%.*}/glib-$version.tar.xz)
+sha256=(edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd)
+depends=(glibc pcre2 libffi zlib util-linux libelf)
+makedepends=(meson ninja python packaging)
+
+# ArcticOS: no GObject introspection yet (BLFS builds it in a second pass;
+# it comes when something needs it), no man pages (needs docutils).
+build() {
+  meson setup build --prefix=/usr --buildtype=release --wrap-mode=nofallback \
+        -D introspection=disabled -D man-pages=disabled -D tests=false \
+        -D glib_debug=disabled -D sysprof=disabled -D dtrace=disabled \
+        -D systemtap=disabled -D selinux=disabled -D libelf=enabled -D nls=enabled
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # ArcticOS: ship gdbus-codegen's Python cache (Python writes it the first
+  # time a build runs the tool, and then no package would own it)
+  python3 -m compileall -q -s "$PKG" -p / "$PKG"/usr/share/glib-2.0/codegen
+  ls "$PKG"/usr/share/glib-2.0/codegen/__pycache__/*.pyc > /dev/null
+}

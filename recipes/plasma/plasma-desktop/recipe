@@ -1,0 +1,39 @@
+# BLFS 13.1 "Building Plasma" (plasma-desktop), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma-desktop
+version=6.8.3
+release=1
+description="The Plasma desktop: panels, task bar, launcher and most settings pages"
+url=https://invent.kde.org/plasma/plasma-desktop
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-desktop-$version.tar.xz)
+sha256=(aa050cfb1005d6f806dc347bb11bc583d5360dd11d51b4501f6328aa7b26d370)
+depends=(plasma-workspace libplasma plasma5support plasma-activities plasma-activities-stats libksysguard polkit-qt-1 kauth kcrash kconfig ki18n kcmutils knewstuff knotifications knotifyconfig attica krunner kglobalaccel kcoreaddons kguiaddons kdbusaddons kwidgetsaddons kcodecs sonnet kpackage kiconthemes kxmlgui ksvg kitemmodels kded baloo kirigami kirigami-addons qqc2-desktop-style qt5compat qtdeclarative qtshadertools qtsvg qtwayland wayland libxkbcommon libX11 libxcb systemd libwacom libcanberra sdl2-compat xdg-user-dirs)
+makedepends=(cmake extra-cmake-modules qttools kdoctools wayland-protocols)
+
+# libwacom is for the drawing-tablet settings page; SDL2 gives the game
+# controller settings page its controller list. Also installs SDDM's
+# Breeze login theme (/usr/share/sddm/themes/breeze).
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  test -f "$PKG"/usr/share/sddm/themes/breeze/metadata.desktop
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

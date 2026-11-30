@@ -1,0 +1,24 @@
+# MLFS 13.1, 8.80 Man-DB
+name=man-db
+version=2.13.1
+release=1
+description="The man command and its database"
+license="GPL-2.0-or-later"
+groups=(base)
+source=(https://download.savannah.gnu.org/releases/man-db/man-db-$version.tar.xz)
+sha256=(8afebb6f7eb6bb8542929458841f5c7e6f240e30c86358c1fbcefbea076c87d9)
+depends=(glibc gdbm groff libpipeline zlib less)
+
+build() {
+  ./configure --prefix=/usr                         \
+              --docdir=/usr/share/doc/man-db-$version \
+              --sysconfdir=/etc                     \
+              --disable-setuid                      \
+              --enable-cache-owner=bin              \
+              --with-browser=/usr/bin/lynx          \
+              --with-vgrind=/usr/bin/vgrind         \
+              --with-grap=/usr/bin/grap
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

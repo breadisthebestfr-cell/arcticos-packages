@@ -1,0 +1,33 @@
+# BLFS 13.1 "gwenview", with KDE Gear 26.08.3 (the book has 26.04.3).
+# The image viewer (with crop/annotate). ArcticOS: CFitsio (astronomy
+# images) is left out.
+name=gwenview
+version=26.08.3
+release=1
+description="KDE image viewer"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/gwenview-$version.tar.xz)
+sha256=(14cd907c8290e49450e2e26dd894854eaed3a7d5dc383c744ab7cc4728ea2bee)
+depends=(kio kitemmodels ki18n kparts kwindowsystem kiconthemes knotifications kguiaddons kwidgetsaddons kcrash purpose baloo plasma-activities exiv2 lcms2 libjpeg-turbo libpng tiff libkdcraw kimageannotator kcolorpicker qtsvg qtmultimedia qtwayland wayland libX11)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D CMAKE_DISABLE_FIND_PACKAGE_CFitsio=ON \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

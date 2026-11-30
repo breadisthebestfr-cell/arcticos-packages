@@ -1,0 +1,21 @@
+# BLFS: LZO (fast compression library; btrfs-progs needs it)
+name=lzo
+version=2.10
+release=1
+description="Fast data compression library"
+url=https://www.oberhumer.com/opensource/lzo/
+license="GPL-2.0-or-later"
+groups=(core)
+source=(https://www.oberhumer.com/opensource/lzo/download/lzo-$version.tar.gz)
+sha256=(c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr                    \
+              --enable-shared                  \
+              --disable-static                 \
+              --docdir=/usr/share/doc/lzo-$version
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

@@ -1,0 +1,20 @@
+# BLFS 13.1: duktape (small JavaScript engine; polkit reads its rules with it)
+name=duktape
+version=2.7.0
+release=1
+description="Embeddable JavaScript engine"
+url=https://duktape.org
+license=MIT
+groups=(desktop)
+source=(https://duktape.org/duktape-$version.tar.xz)
+sha256=(90f8d2fa8b5567c6899830ddef2c03f3c27960b11aca222fa17aa7ac613c2890)
+md5=(b3200b02ab80125b694bae887d7c1ca6)
+depends=(glibc)
+
+build() {
+  sed -i 's/-Os/-O2/' Makefile.sharedlibrary
+  make -f Makefile.sharedlibrary INSTALL_PREFIX=/usr
+}
+package() {
+  make -f Makefile.sharedlibrary INSTALL_PREFIX=/usr DESTDIR="$PKG" install
+}

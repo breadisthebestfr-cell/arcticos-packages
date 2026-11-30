@@ -1,0 +1,32 @@
+# BLFS 13.1: pulseaudio-qt (volume control library behind Plasma's sound
+# applet). ArcticOS: newest release 1.9.0 (the book has 1.8.1). The sound
+# server is PipeWire's pipewire-pulse; libpulse comes from recipes/audio.
+name=pulseaudio-qt
+version=1.9.0
+release=1
+description="Qt bindings for the PulseAudio client library (talks to PipeWire's pulse server)"
+url=https://invent.kde.org/libraries/pulseaudio-qt
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/pulseaudio-qt/pulseaudio-qt-$version.tar.xz)
+sha256=(c2aace3ac1a9c8c9b9c57ba0ffc99a3d310737cc004db0491802e03536e27c69)
+depends=(qtbase qtdeclarative pulseaudio glib)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

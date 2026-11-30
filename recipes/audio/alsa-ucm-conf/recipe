@@ -1,0 +1,16 @@
+# BLFS: alsa-ucm-conf (per-sound-card setup files ALSA and PipeWire use; data only)
+name=alsa-ucm-conf
+version=1.2.16.1
+release=1
+description="ALSA Use Case Manager configuration for sound cards"
+url=https://www.alsa-project.org
+license="BSD-3-Clause"
+groups=(audio)
+source=(https://www.alsa-project.org/files/pub/lib/alsa-ucm-conf-$version.tar.bz2)
+sha256=(cf3d1c07e089a83c4ece2c20f05dd6a8aab7fcd108768c38811386880575492b)
+depends=()
+
+package() {
+  install -d "$PKG"/usr/share/alsa
+  cp -Rv ucm ucm2 "$PKG"/usr/share/alsa/
+}

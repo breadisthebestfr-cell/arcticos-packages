@@ -1,0 +1,46 @@
+# Papirus icons (Look track, L5): the ArcticOS icon theme (docs/06: "base on
+# Papirus, recoloured to the ice palette"). Not in BLFS. Only SVGs, nothing
+# to compile. Papirus doesn't sign releases: the pin is the SHA-256 of the
+# tag's GitHub archive.
+# ArcticOS: the folders get their own colour, "arctic": Papirus' blue folder
+# pictures with the front in Ice Blue (#3A9AD9) and the back in Deep Ice
+# (#1F6FA8) instead of #5294e2/#4877b1, saved as folder-arctic*.svg /
+# user-arctic*.svg next to the others. The plain names (folder.svg,
+# folder-documents.svg, user-home.svg, ...) point at the arctic pictures,
+# the way Papirus' own papirus-folders tool switches colours (links only).
+name=papirus-icon-theme
+version=20260801
+release=1
+description="Papirus icon theme, with ArcticOS's ice-blue folders"
+url=https://github.com/PapirusDevelopmentTeam/papirus-icon-theme
+license="GPL-3.0-only"
+groups=(look)
+source=(papirus-icon-theme-$version.tar.gz::https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/tags/$version.tar.gz)
+sha256=(646f622e9e7e9e65eef9d0ab58999d4920ddb33d98e6a75232627cfe3bd508f9)
+depends=(hicolor-icon-theme breeze-icons)
+
+package() {
+  make DESTDIR="$PKG" PREFIX=/usr install
+  local d=$PKG/usr/share/icons/Papirus n f t
+  # the recoloured copies
+  while IFS= read -r -d '' f; do
+    n=${f/-blue/-arctic}
+    sed -e 's/#5294e2/#3a9ad9/gI' -e 's/#4877b1/#1f6fa8/gI' "$f" > "$n"
+    chmod 644 "$n"
+  done < <(find "$d" -type f \( -name 'folder-blue*.svg' -o -name 'user-blue*.svg' \) -print0)
+  # links named like blue ones point at the arctic copy as well
+  while IFS= read -r -d '' f; do
+    t=$(readlink "$f")
+    ln -s "${t/-blue/-arctic}" "${f/-blue/-arctic}"
+  done < <(find "$d" -type l \( -name 'folder-blue*.svg' -o -name 'user-blue*.svg' \) -print0)
+  # every link that showed a blue folder now shows the arctic one
+  while IFS= read -r -d '' f; do
+    t=$(readlink "$f")
+    case ${t##*/} in folder-blue*|user-blue*) ln -sfn "${t/-blue/-arctic}" "$f" ;; esac
+  done < <(find "$d" -type l ! -name '*-blue*' ! -name '*-arctic*' -print0)
+  # checks: the default folder is arctic, and no link is broken
+  [[ $(readlink "$d"/64x64/places/folder.svg) == folder-arctic.svg ]]
+  grep -qi '#3a9ad9' "$d"/64x64/places/folder-arctic.svg
+  [[ -z $(find "$PKG"/usr/share/icons -xtype l | head -1) ]]
+  install -Dm644 LICENSE "$PKG"/usr/share/licenses/$name/LICENSE
+}

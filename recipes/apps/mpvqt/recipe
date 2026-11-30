@@ -1,0 +1,28 @@
+# KDE: MpvQt 1.2.1 (not in BLFS 13.1). Puts mpv's video inside Qt Quick
+# windows; Haruna is built on it.
+name=mpvqt
+version=1.2.1
+release=1
+description="Qt Quick wrapper for libmpv"
+url=https://invent.kde.org/libraries/mpvqt
+license="LGPL-2.1-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/mpvqt/mpvqt-$version.tar.xz)
+sha256=(6ff5f56a0edd8248073446e5cc038f47d4b17c46b6af43cf438123d0ac911189)
+depends=(mpv qtdeclarative)
+makedepends=(cmake extra-cmake-modules)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

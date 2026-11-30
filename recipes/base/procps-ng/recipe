@@ -1,0 +1,22 @@
+# MLFS 13.1, 8.81 Procps-ng
+name=procps-ng
+version=4.0.7
+release=1
+description="Process tools (ps, top, free, watch…)"
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(base)
+source=(https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-$version.tar.xz)
+sha256=(9d2021f47a4501c667862c9942a92d1953694b21d11bcd1702e83eb594e3d67d)
+depends=(glibc ncurses systemd)
+
+build() {
+  ./configure --prefix=/usr                           \
+              --docdir=/usr/share/doc/procps-ng-$version \
+              --disable-static                        \
+              --disable-kill                          \
+              --enable-watch8bit                      \
+              --with-systemd
+  make
+}
+check() { chown -R tester .; su tester -c "PATH=$PATH make check"; }
+package() { make DESTDIR="$PKG" install; }

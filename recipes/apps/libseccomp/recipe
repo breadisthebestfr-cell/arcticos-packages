@@ -1,0 +1,21 @@
+# BLFS 13.1: libseccomp (system call filters; Flatpak uses it to sandbox apps)
+name=libseccomp
+version=2.6.1
+release=1
+description="System call filtering library"
+url=https://github.com/seccomp/libseccomp
+license="LGPL-2.1-only"
+groups=(apps)
+source=(https://github.com/seccomp/libseccomp/releases/download/v$version/libseccomp-$version.tar.gz)
+sha256=(501f66c667225d53791b97e1d7cf85ab764c297d04881f60f38f451c4b0ee1be)
+md5=(33a3a5d4c526a739515ff4dc53cdc192)
+depends=(glibc)
+makedepends=(gperf)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

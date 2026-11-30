@@ -1,0 +1,27 @@
+# BLFS 13.1: efivar (reads and writes UEFI variables; efibootmgr needs it)
+name=efivar
+version=39
+release=1
+description="Tools and library for UEFI variables"
+url=https://github.com/rhboot/efivar
+license="LGPL-2.1-or-later"
+groups=(core)
+source=(efivar-$version.tar.gz::https://github.com/rhboot/efivar/archive/$version/efivar-$version.tar.gz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/efivar-$version-upstream_fixes-1.patch)
+sha256=(c9edd15f2eeeea63232f3e669a48e992c7be9aff57ee22672ac31f5eca1609a6 5b53b8f151fbdb14a75b4b6548b6736f8bac01e1391bfa69b8247f31a12b0127)
+md5=(a8fc3e79336cd6e738ab44f9bc96a5aa -)
+depends=(glibc)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/efivar-$version-upstream_fixes-1.patch
+}
+# (the book: the test suite is dangerous to the firmware, so there is none here)
+build() {
+  make ENABLE_DOCS=0
+}
+package() {
+  make install ENABLE_DOCS=0 LIBDIR=/usr/lib DESTDIR="$PKG"
+  install -vdm755 "$PKG"/usr/share/man/man{1,3}
+  install -vm644 docs/efivar.1 "$PKG"/usr/share/man/man1
+  install -vm644 docs/*.3      "$PKG"/usr/share/man/man3
+}

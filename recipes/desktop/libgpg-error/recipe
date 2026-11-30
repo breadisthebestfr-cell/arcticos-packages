@@ -1,0 +1,28 @@
+# BLFS 13.1: libgpg-error (error codes for GnuPG libraries; libgcrypt needs it)
+name=libgpg-error
+version=1.61
+release=2
+description="Common error values for GnuPG components (64 + 32-bit)"
+url=https://www.gnupg.org
+license="LGPL-2.1-or-later"
+groups=(desktop)
+source=(https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-$version.tar.bz2)
+sha256=(7a85413f2bc354f4f8aa832b718af122e48965e9e0eb9012ee659c13c6385c93)
+md5=(c89a8c6825cb64c527d5c1c0fb36f245)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -v -m644 -D README "$PKG"/usr/share/doc/libgpg-error-$version/README
+  # ArcticOS (B11): 32-bit copy for Steam; only the libraries go into the package
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --sysconfdir=/etc --disable-static \
+              --libdir=/usr/lib32 --host=i686-pc-linux-gnu
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

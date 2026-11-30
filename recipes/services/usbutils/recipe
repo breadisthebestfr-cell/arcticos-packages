@@ -1,0 +1,26 @@
+# BLFS 13.1: USB Utils (lsusb: lists USB devices; Info Center shows it)
+name=usbutils
+version=019
+release=1
+description="USB device listing tools (lsusb)"
+url=https://github.com/gregkh/usbutils
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://kernel.org/pub/linux/utils/usb/usbutils/usbutils-$version.tar.xz)
+sha256=(659f40c440e31ba865c52c818a33d3ba6a97349e3353f8b1985179cb2aa71ec5)
+md5=(67a8eb4782540058d0648f83ecabdf6c)
+depends=(glibc libusb systemd hwdata)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

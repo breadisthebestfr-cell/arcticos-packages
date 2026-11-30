@@ -1,0 +1,48 @@
+# MLFS 13.1, 8.55 Python
+name=python
+version=3.14.7
+release=1
+description="Python 3 language (frost is written in it)"
+license="PSF-2.0"
+groups=(base)
+source=(https://www.python.org/ftp/python/$version/Python-$version.tar.xz
+        https://www.linuxfromscratch.org/patches/downloads/Python/Python-$version-openssl_4-1.patch
+        https://www.python.org/ftp/python/doc/$version/python-$version-docs-html.tar.bz2)
+sha256=(3b48dac8fb59f62eaa67ac83c1eb12bda1b7a08406dd286e252c11a66be27f81
+        707a0c457192ac2f3b5b8a51481bc5ebd12db22d57c1dbe0256138ee6e070792
+        d484b784ec35c5776c5ff55f81fa984b5251a38b532b24bb00e43148bd73ffe9)
+depends=(glibc bzip2 expat gdbm libffi libxcrypt mpdecimal ncurses openssl readline sqlite xz zlib zstd)
+
+prepare() { patch -Np1 -i "$SRCDIR"/Python-$version-openssl_4-1.patch; }
+build() {
+  ./configure --prefix=/usr          \
+              --enable-shared        \
+              --with-system-expat    \
+              --enable-optimizations \
+              --without-static-libpython
+  make
+}
+check() { make test TESTOPTS="--timeout 120"; }
+package() {
+  # ArcticOS: ensurepip skips pip when the running system already has it
+  # (it checks / not DESTDIR), so install the bundled pip wheel into $PKG
+  # ourselves, with the installed (same version) python so the scripts get
+  # a /usr/bin shebang.
+  make DESTDIR="$PKG" ENSUREPIP=no install
+  /usr/bin/python$(echo $version | cut -d. -f1,2) -m pip install --root="$PKG" --ignore-installed \
+      --no-index --no-deps --no-warn-script-location --root-user-action=ignore \
+      Lib/ensurepip/_bundled/pip-*.whl
+  test -x "$PKG"/usr/bin/pip3
+  mkdir -p "$PKG"/etc
+  cat > "$PKG"/etc/pip.conf << EOF2
+[global]
+root-user-action = ignore
+disable-pip-version-check = true
+EOF2
+  install -v -dm755 "$PKG"/usr/share/doc/python-$version/html
+  tar --strip-components=1  \
+      --no-same-owner       \
+      --no-same-permissions \
+      -C "$PKG"/usr/share/doc/python-$version/html \
+      -xvf "$SRCDIR"/python-$version-docs-html.tar.bz2
+}

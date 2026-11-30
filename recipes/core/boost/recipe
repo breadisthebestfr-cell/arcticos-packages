@@ -1,0 +1,27 @@
+# BLFS: Boost (C++ libraries; snapper uses Boost.Thread)
+name=boost
+version=1.92.0
+release=1
+description="Portable C++ libraries"
+url=https://www.boost.org/
+license="BSL-1.0"
+groups=(core)
+source=(https://github.com/boostorg/boost/releases/download/boost-$version/boost-$version-b2-nodocs.tar.xz)
+sha256=(ea7b982002cc9dfbe59b0b217b206f470dc75f3de0bb2973d844118934d82411)
+depends=(gcc zlib bzip2 xz zstd)
+makedepends=(python)
+
+# b2 ignores CFLAGS/CXXFLAGS from the environment, so they're passed explicitly
+_b2opts() {
+  B2OPTS=(threading=multi link=shared variant=release debug-symbols=off
+          "cflags=$CFLAGS" "cxxflags=$CXXFLAGS" "linkflags=$LDFLAGS")
+}
+build() {
+  ./bootstrap.sh --prefix=/usr --with-python=python3
+  _b2opts
+  ./b2 stage -j$(nproc) "${B2OPTS[@]}"
+}
+package() {
+  _b2opts
+  ./b2 install -j$(nproc) --prefix="$PKG"/usr "${B2OPTS[@]}"
+}

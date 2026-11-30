@@ -1,0 +1,28 @@
+# BLFS 13.1 "OpenJPEG" (JPEG 2000 images; Poppler needs it for PDFs that
+# contain JPEG 2000 pictures, FFmpeg/libheif/kimageformats can use it too)
+name=openjpeg
+version=2.5.4
+release=1
+description="JPEG 2000 image library"
+url=https://www.openjpeg.org
+license="BSD-2-Clause"
+groups=(media)
+source=(https://github.com/uclouvain/openjpeg/archive/v$version/openjpeg-$version.tar.gz)
+sha256=(a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a)
+md5=(6160de075bb5191e482bc0f024b375e4)
+depends=(glibc lcms2 libpng tiff)
+makedepends=(cmake)
+
+build() {
+  mkdir -v build
+  cd       build
+  cmake -D CMAKE_BUILD_TYPE=Release  \
+        -D CMAKE_INSTALL_PREFIX=/usr \
+        -D BUILD_STATIC_LIBS=OFF ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  cp -rv ../doc/man -T "$PKG"/usr/share/man
+}

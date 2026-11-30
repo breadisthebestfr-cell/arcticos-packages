@@ -1,0 +1,43 @@
+# libostree (not in BLFS 13.1). "Git for operating system files": Flatpak
+# stores and downloads every app and runtime with it.
+name=ostree
+version=2026.7
+release=1
+description="Content-addressed file store (Flatpak's storage engine)"
+url=https://ostreedev.github.io/ostree/
+license="LGPL-2.0-or-later"
+groups=(apps)
+source=(https://github.com/ostreedev/ostree/releases/download/v$version/libostree-$version.tar.xz)
+sha256=(43e0295e869927edfd41e7cb9cdf5ca8f8515a6f1460af4b381f1f701168494c)
+depends=(glib xz zlib e2fsprogs curl openssl gpgme libgpg-error libarchive util-linux systemd)
+makedepends=(bison)
+
+build() {
+  # ArcticOS: downloads through curl (not libsoup), no introspection, docs,
+  # avahi, SELinux, composefs or FUSE helper (rofiles-fuse).
+  ./configure --prefix=/usr               \
+              --sysconfdir=/etc           \
+              --localstatedir=/var        \
+              --disable-static            \
+              --with-curl                 \
+              --without-soup              \
+              --without-soup3             \
+              --with-openssl              \
+              --with-libarchive           \
+              --with-libsystemd           \
+              --without-avahi             \
+              --without-selinux           \
+              --without-composefs         \
+              --disable-rofiles-fuse      \
+              --disable-introspection     \
+              --disable-gtk-doc           \
+              --disable-man
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # ArcticOS: ostree's GRUB menu script is only for systems booted from
+  # OSTree; ArcticOS isn't, so don't put it in /etc/grub.d.
+  rm -fv "$PKG"/etc/grub.d/15_ostree
+  rmdir --ignore-fail-on-non-empty "$PKG"/etc/grub.d 2>/dev/null || true
+}

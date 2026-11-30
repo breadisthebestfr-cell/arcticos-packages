@@ -1,0 +1,36 @@
+# BLFS 13.1 "Building Plasma" (plasma-integration), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma-integration
+version=6.8.3
+release=1
+description="Makes Qt programs follow Plasma's theme, fonts and file dialogs"
+url=https://invent.kde.org/plasma/plasma-integration
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-integration-$version.tar.xz)
+sha256=(e32e074d79159f584c3098de550a2de46142049234602dffd50596c574816e5b)
+depends=(kcolorscheme kconfig kguiaddons ki18n kiconthemes kio knotifications kstatusnotifieritem kwindowsystem qtdeclarative qtwayland wayland plasma-wayland-protocols libxcb libX11)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# Needs xdg-desktop-portal-kde at run time (file dialogs for sandboxed apps).
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,71 @@
+diff -ru a/src/keybinds.cpp b/src/keybinds.cpp
+--- MangoHud-v0.8.4.orig/src/keybinds.cpp	2026-11-29 11:25:39.173440181 +0100
++++ MangoHud-v0.8.4/src/keybinds.cpp	2026-11-29 11:25:50.509850395 +0100
+@@ -10,11 +10,54 @@
+ #include "keybinds.h"
+ #include "fps_metrics.h"
+ #include "fps_limiter.h"
++#ifdef __linux__
++#include <cstdlib>
++#include <spdlog/spdlog.h>
++#include <gamemode_client.h>
++#endif
++#if defined(HAVE_X11) || defined(HAVE_WAYLAND)
++#include <xkbcommon/xkbcommon-keysyms.h>
++#endif
+ 
+ Clock::time_point last_f2_press, toggle_fps_limit_press, toggle_preset_press, last_f12_press, reload_cfg_press, last_upload_press;
+ 
++#if defined(HAVE_X11) || defined(HAVE_WAYLAND)
++// ArcticOS: a hotkey written with Shift_L also works with the right Shift key
++static std::vector<KeySym> with_right_shift(std::vector<KeySym> keys)
++{
++   for (auto& k : keys)
++      if (k == XKB_KEY_Shift_L)
++         k = XKB_KEY_Shift_R;
++   return keys;
++}
++#endif
++
++#ifdef __linux__
++// ArcticOS: GameMode for games (arcticos-overlay sets ARCTICOS_GAMEMODE=1).
++// MangoHud only gets here once a program shows frames and isn't on its
++// blacklist, so Steam itself and its helpers never switch GameMode on.
++// GameMode switches off by itself when the game exits.
++static void arcticos_gamemode_once()
++{
++   static bool done = false;
++   if (done)
++      return;
++   done = true;
++   const char *want = getenv("ARCTICOS_GAMEMODE");
++   if (!want || strcmp(want, "1") != 0)
++      return;
++   if (gamemode_request_start() < 0)
++      SPDLOG_WARN("ArcticOS: GameMode request failed: {}", gamemode_error_string());
++   else
++      SPDLOG_INFO("ArcticOS: GameMode requested");
++}
++#endif
++
+ void check_keybinds(struct overlay_params& params){
+    auto real_params = get_params();
++#ifdef __linux__
++   arcticos_gamemode_once();
++#endif
+    using namespace std::chrono_literals;
+    auto now = Clock::now(); /* us */
+    auto elapsedF2 = now - last_f2_press;
+@@ -49,7 +92,11 @@
+    }
+ 
+    if (elapsedPresetToggle >= keyPressDelay &&
+-       keys_are_pressed(real_params->toggle_preset)) {
++       (keys_are_pressed(real_params->toggle_preset)
++#if defined(HAVE_X11) || defined(HAVE_WAYLAND)
++        || keys_are_pressed(with_right_shift(real_params->toggle_preset))
++#endif
++       )) {
+      toggle_preset_press = now;
+      size_t size = real_params->preset.size();
+      for (size_t i = 0; i < size; i++){

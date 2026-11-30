@@ -1,0 +1,21 @@
+# BLFS 13.1: fdk-aac (high-quality AAC audio encoder; FFmpeg uses it for the
+# sound track of MP4 videos)
+name=fdk-aac
+version=2.0.3
+release=1
+description="Fraunhofer FDK AAC audio codec library"
+url=https://sourceforge.net/projects/opencore-amr/
+license="FDK-AAC"
+groups=(media)
+source=(https://downloads.sourceforge.net/opencore-amr/fdk-aac-$version.tar.gz)
+sha256=(829b6b89eef382409cda6857fd82af84fabb63417b08ede9ea7a553f811cb79e)
+md5=(f43e593991caefdce509ad837d3301bd)
+depends=(glibc gcc)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,34 @@
+# BLFS 13.1 "dolphin", with KDE Gear 26.08.3 (the book has 26.04.3).
+# The file manager. ArcticOS: the book's phonon dependency is gone in this
+# version (previews use Qt Multimedia); PackageKit integration is left out
+# (frost is the package manager).
+name=dolphin
+version=26.08.3
+release=1
+description="KDE file manager"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/dolphin-$version.tar.xz)
+sha256=(8d73851ba561f81b9aa27bba53157a59d9eeaa548fd82f0c9c2167b5a7c4a65d)
+depends=(kcmutils knewstuff kcoreaddons ki18n kdbusaddons kbookmarks kconfig kio kparts solid kiconthemes kcompletion ktextwidgets knotifications kcrash kwindowsystem kwidgetsaddons kcodecs kguiaddons kcolorscheme kuserfeedback kfilemetadata baloo baloo-widgets qtmultimedia)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D CMAKE_DISABLE_FIND_PACKAGE_PackageKitQt6=ON \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

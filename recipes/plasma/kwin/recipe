@@ -1,0 +1,38 @@
+# BLFS 13.1 "Building Plasma" (kwin), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=kwin
+version=6.8.3
+release=1
+description="KWin: Plasma's Wayland compositor and window manager"
+url=https://invent.kde.org/plasma/kwin
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kwin-$version.tar.xz)
+sha256=(fd5cb783f220ea4526a9afee2f72b582c3e87ef7f91b19bc5c7a6662ffe7fbdc)
+depends=(kdecoration breeze aurorae knighttime kscreenlocker kglobalacceld kwayland libplasma plasma-activities kauth kcolorscheme kconfig kcoreaddons kcrash kdbusaddons kdeclarative kglobalaccel kguiaddons ki18n kidletime kcmutils kirigami knewstuff knotifications kpackage krunner kservice ksvg kwidgetsaddons kwindowsystem kxmlgui qt5compat qtdeclarative qtsvg qttools qtwayland mesa libdrm libepoxy libinput libevdev libxkbcommon libdisplay-info libxcvt lcms2 hwdata libcanberra vulkan-loader wayland plasma-wayland-protocols pipewire libcap systemd libei libxcb xcb-util-cursor xcb-util-keysyms xcb-util-wm libX11 xwayland)
+makedepends=(cmake extra-cmake-modules qttools vulkan-headers wayland-protocols python)
+
+# ArcticOS: no kwin-x11 (Wayland only; the X11 session is not built).
+# libei lets remote desktop / KDE Connect / Steam Remote Play send input.
+# Not built in: libqaccessibilityclient (zoom follows screen-reader focus).
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

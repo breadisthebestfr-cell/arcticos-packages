@@ -1,0 +1,25 @@
+# BLFS: CMake (build system; json-c needs it now, KDE later)
+name=cmake
+version=4.5.1
+release=1
+description="Cross-platform build system"
+url=https://cmake.org/
+license="BSD-3-Clause"
+groups=(core)
+source=(https://cmake.org/files/v${version%.*}/cmake-$version.tar.gz)
+sha256=(a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e)
+depends=(glibc gcc openssl)
+
+build() {
+  sed -i '/"lib64"/s/64//' Modules/GNUInstallDirs.cmake
+  # ArcticOS: --no-system-libs (BLFS uses --system-libs, but curl, libarchive,
+  # libuv etc. aren't in ArcticOS yet; CMake's bundled copies are used instead)
+  ./bootstrap --prefix=/usr        \
+              --no-system-libs     \
+              --mandir=/share/man  \
+              --docdir=/share/doc/cmake-$version \
+              --parallel=$(nproc)
+  make
+}
+# The test suite takes long and needs network access; not run.
+package() { make DESTDIR="$PKG" install; }

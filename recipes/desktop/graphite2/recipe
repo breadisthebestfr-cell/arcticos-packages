@@ -1,0 +1,31 @@
+# BLFS 13.1: Graphite2 (smart font shaping for some scripts; HarfBuzz uses it)
+name=graphite2
+version=1.3.14
+release=1
+description="Font rendering engine for complex scripts"
+url=https://github.com/silnrsi/graphite
+license="LGPL-2.1-or-later OR MPL-2.0 OR GPL-2.0-or-later"
+groups=(desktop)
+source=(https://github.com/silnrsi/graphite/releases/download/$version/graphite2-$version.tgz)
+sha256=(f99d1c13aa5fa296898a181dff9b82fb25f6cc0933dbaa7a475d8109bd54209d)
+md5=(1bccb985a7da01092bfb53bb5041e836)
+depends=(glibc gcc)
+makedepends=(cmake python)
+
+prepare() {
+  sed -i '/cmptest/d' tests/CMakeLists.txt
+  sed -i '/cmake_policy(SET CMP0012 NEW)/d' CMakeLists.txt
+  sed -i 's/PythonInterp/Python3/' CMakeLists.txt
+  find . -name CMakeLists.txt | xargs sed -i 's/VERSION 2.8.0 FATAL_ERROR/VERSION 4.0.0/'
+  sed -i '/Font.h/i #include <cstdint>' tests/featuremap/featuremaptest.cpp
+}
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

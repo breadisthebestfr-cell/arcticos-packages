@@ -1,0 +1,22 @@
+# BLFS 13.1: libfyaml (YAML parser; AppStream reads its YAML metadata with it)
+name=libfyaml
+version=0.9.6
+release=1
+description="Fully featured YAML 1.2 parser library"
+url=https://github.com/pantoniou/libfyaml
+license="MIT"
+groups=(apps)
+source=(https://github.com/pantoniou/libfyaml/releases/download/v$version/libfyaml-$version.tar.gz)
+sha256=(a59cc3331e2eb903ec36933ad52a45888041cac31e44f553a00511131242c483)
+md5=(f6d3756a80cb1ff99714e510cf4ce13d)
+depends=(glibc)
+
+build() {
+  # ArcticOS: the book's recommended libyaml is left out (it only adds
+  # YAML 0.1 compatibility checks)
+  ./configure --prefix=/usr --disable-static --without-libclang
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

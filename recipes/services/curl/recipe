@@ -1,0 +1,34 @@
+# BLFS 13.1: cURL (downloads over HTTP/HTTPS; the curl command and libcurl,
+# used by NetworkManager's connectivity check, libqalculate's currency
+# rates, libproxy, and later Flatpak)
+name=curl
+version=8.21.0
+release=1
+description="Command line tool and library for transferring data with URLs"
+url=https://curl.se
+license="curl"
+groups=(services)
+source=(https://curl.se/download/curl-$version.tar.xz)
+sha256=(aa1b66a70eace83dc624508745646c08ae561de512ab403adffb93ac87fc72e6)
+md5=(230131079987135cbe1eadb77a04af57)
+depends=(glibc openssl zlib zstd libpsl libidn2 nghttp2 make-ca)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --with-openssl   \
+              --with-ca-path=/etc/ssl/certs
+  make
+}
+check() {
+  make test
+}
+package() {
+  make DESTDIR="$PKG" install
+  rm -rf docs/examples/.deps
+  find docs \( -name Makefile\* -o  \
+               -name \*.1       -o  \
+               -name \*.3       -o  \
+               -name CMakeLists.txt \) -delete
+  cp -v -R docs -T "$PKG"/usr/share/doc/curl-$version
+}

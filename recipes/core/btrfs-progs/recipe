@@ -1,0 +1,23 @@
+# BLFS: btrfs-progs (tools for the btrfs filesystem ArcticOS installs on)
+name=btrfs-progs
+version=7.3
+release=1
+description="btrfs filesystem tools (mkfs.btrfs, btrfs, btrfsck)"
+url=https://btrfs.readthedocs.io/
+license="GPL-2.0-only"
+groups=(core)
+source=(https://www.kernel.org/pub/linux/kernel/people/kdave/btrfs-progs/btrfs-progs-v$version.tar.xz)
+sha256=(d37b63403d25fe025704c758e6a3da0979ae50c30c5f02aa78e4410e7b346e3a)
+depends=(glibc util-linux e2fsprogs zlib zstd lzo systemd)
+makedepends=(pkgconf)
+
+build() {
+  # ArcticOS: --disable-python (no Python bindings needed; snapper uses the C libraries)
+  ./configure --prefix=/usr             \
+              --disable-static          \
+              --disable-documentation   \
+              --disable-python
+  make
+}
+# The test suite needs root and loop devices, so it isn't run here.
+package() { make DESTDIR="$PKG" install; }

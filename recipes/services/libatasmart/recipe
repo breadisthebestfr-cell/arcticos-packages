@@ -1,0 +1,20 @@
+# BLFS 13.1: libatasmart (reads hard disk health, SMART; UDisks uses it)
+name=libatasmart
+version=0.19
+release=1
+description="ATA S.M.A.R.T. disk health reading library"
+url=https://0pointer.de/blog/projects/being-smart.html
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://0pointer.de/public/libatasmart-$version.tar.xz)
+sha256=(61f0ea345f63d28ab2ff0dc352c22271661b66bf09642db3a4049ac9dbdb0f8d)
+md5=(53afe2b155c36f658e121fe6def33e77)
+depends=(glibc systemd)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" docdir=/usr/share/doc/libatasmart-$version install
+}

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Start the ArcticOS installer (Calamares) as root, in the desktop session.
+# On the live ISO the live user may use sudo without a password.
+# The installer's log: /root/.cache/calamares/session.log
+if [[ $EUID -ne 0 ]]; then
+  exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DISPLAY,XAUTHORITY,XDG_SESSION_TYPE,XDG_CURRENT_DESKTOP,LANG \
+    "$0" "$@"
+fi
+[[ -n ${WAYLAND_DISPLAY:-} ]] && export QT_QPA_PLATFORM=wayland
+exec /usr/bin/calamares -D6 "$@"

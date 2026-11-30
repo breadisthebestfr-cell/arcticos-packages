@@ -1,0 +1,25 @@
+# BLFS 13.1: hicolor-icon-theme (the fallback icon theme folder layout;
+# app icons like Firefox's and mpv's go here)
+name=hicolor-icon-theme
+version=0.18
+release=1
+description="Default fallback icon theme"
+url=https://www.freedesktop.org/wiki/Software/icon-theme/
+license="GPL-2.0-only"
+groups=(gtk)
+source=(https://icon-theme.freedesktop.org/releases/hicolor-icon-theme-$version.tar.xz)
+sha256=(db0e50a80aa3bf64bb45cbca5cf9f75efd9348cf2ac690b907435238c3cf81d7)
+md5=(ef14f3af03bcde9ed134aad626bdbaad)
+depends=()
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

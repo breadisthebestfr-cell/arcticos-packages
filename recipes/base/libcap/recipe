@@ -1,0 +1,23 @@
+# MLFS 13.1, 8.29 Libcap
+name=libcap
+version=2.78
+release=1
+description="POSIX capabilities library (64 + 32-bit)"
+license="BSD-3-Clause OR GPL-2.0-only"
+groups=(base)
+source=(https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-$version.tar.xz)
+sha256=(0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11)
+depends=(glibc attr)
+
+prepare() { sed -i '/install -m.*STA/d' libcap/Makefile; }
+build() { make prefix=/usr lib=lib; }
+check() { make test; }
+package() {
+  make prefix=/usr lib=lib DESTDIR="$PKG" install
+  make distclean
+  make CC="gcc -m32 -march=i686"
+  make CC="gcc -m32 -march=i686" lib=lib32 prefix=$PWD/DESTDIR/usr -C libcap install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+  sed -e "s|^libdir=.*|libdir=/usr/lib32|" -i "$PKG"/usr/lib32/pkgconfig/lib{cap,psx}.pc
+  chmod -v 755 "$PKG"/usr/lib32/libcap.so.$version
+}

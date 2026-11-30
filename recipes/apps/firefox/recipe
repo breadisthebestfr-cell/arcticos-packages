@@ -1,0 +1,36 @@
+# ArcticOS: Firefox, Mozilla's own build (owner's choice at B9, 2026-11-28:
+# Mozilla's signed binary instead of building from source; the same build
+# Mozilla ships, and an update is quick). The pinned SHA-256 is the one in
+# Mozilla's SHA256SUMS for this release, whose signature was checked against
+# Mozilla's release key (14F2 6682 D091 6CDD 81E3 7B6D 61B7 B526 D98F 0353).
+# Mozilla's files are installed unchanged into /usr/lib/firefox. Added:
+# - distribution/policies.json: Firefox's own updater is off (frost updates it)
+# - defaults/pref/arcticos.js: KDE's file dialogs (through the desktop portal)
+# - a menu entry, the icons, and /usr/bin/firefox
+# H.264/AAC videos use the system FFmpeg; VP9, AV1 and Opus are built in.
+name=firefox
+version=161.0
+release=1
+description="Firefox web browser (Mozilla's official build)"
+url=https://www.mozilla.org/firefox/
+license="MPL-2.0"
+groups=(apps)
+source=(https://archive.mozilla.org/pub/firefox/releases/$version/linux-x86_64/en-US/firefox-$version.tar.xz
+        firefox.desktop policies.json arcticos.js)
+sha256=(3e9b1e5132d7b53b1ad968c7300281e90e6a0ef57d0656b1516202d686d25733 SKIP SKIP SKIP)
+depends=(glibc gtk3 at-spi2-core pango cairo gdk-pixbuf glib dbus alsa-lib pulseaudio libX11 libxcb libXcomposite libXdamage libXext libXfixes libXrandr libXrender libXcursor libXi fontconfig freetype ffmpeg pciutils libva hicolor-icon-theme font-noto)
+
+package() {
+  install -d "$PKG"/usr/lib/firefox "$PKG"/usr/bin
+  cp -a . "$PKG"/usr/lib/firefox/
+  ln -s /usr/lib/firefox/firefox "$PKG"/usr/bin/firefox
+  install -Dm644 "$SRCDIR"/policies.json "$PKG"/usr/lib/firefox/distribution/policies.json
+  install -Dm644 "$SRCDIR"/arcticos.js   "$PKG"/usr/lib/firefox/defaults/pref/arcticos.js
+  install -Dm644 "$SRCDIR"/firefox.desktop "$PKG"/usr/share/applications/firefox.desktop
+  for s in 16 32 48 64 128; do
+    install -Dm644 browser/chrome/icons/default/default$s.png \
+                   "$PKG"/usr/share/icons/hicolor/${s}x$s/apps/firefox.png
+  done
+  # the main program files are where /usr/bin/firefox points
+  [[ -x "$PKG"/usr/lib/firefox/firefox-bin && -e "$PKG"/usr/lib/firefox/libxul.so ]]
+}

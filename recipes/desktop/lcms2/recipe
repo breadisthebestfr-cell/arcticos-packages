@@ -1,0 +1,24 @@
+# BLFS 13.1: Little CMS (color management; KWin uses it for screen colors/HDR)
+name=lcms2
+version=2.19.1
+release=1
+description="Little Color Management System"
+url=https://www.littlecms.com
+license="MIT"
+groups=(desktop)
+source=(https://github.com/mm2/Little-CMS/releases/download/lcms$version/lcms2-$version.tar.gz)
+sha256=(bfc54f7bab59fbc921012014a8032e4cba4abd46db47d46b76416a8c0b2815c8)
+md5=(541978f73749499e9e0277bfe5a3c868)
+depends=(glibc libjpeg-turbo tiff)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

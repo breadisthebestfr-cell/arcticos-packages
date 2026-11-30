@@ -1,0 +1,40 @@
+# BLFS 13.1: 7zip (the 7z program). Ark calls it for .7z archives
+# (creating them, passwords). ArcticOS: RAR support comes from libarchive;
+# the proprietary UnRar is left out on purpose.
+name=7zip
+version=26.02
+release=1
+description="7-Zip file archiver (7z, 7za, 7zr)"
+url=https://7-zip.org
+license="LGPL-2.1-or-later AND BSD-3-Clause"
+groups=(apps)
+source=(7zip-$version.tar.gz::https://github.com/ip7z/7zip/archive/$version/7zip-$version.tar.gz)
+sha256=(7e5600ad0b21918bc41803bd84d0c2967e097fb7fbaa2e7aeb90beeb1121e54b)
+md5=(29f692dc18d150acbbd31a86e3ffe610)
+depends=(glibc gcc)
+
+prepare() {
+  sed -i 's/-Werror //g' CPP/7zip/7zip_gcc.mak
+}
+build() {
+  for i in Bundles/{Alone,Alone7z,Format7zF,SFXCon} UI/Console; do
+    make -C CPP/7zip/$i -f ../../cmpl_gcc.mak || return 1
+  done
+}
+package() {
+  install -vDm755 CPP/7zip/Bundles/Alone{/b/g/7za,7z/b/g/7zr} \
+                  CPP/7zip/Bundles/Format7zF/b/g/7z.so        \
+                  CPP/7zip/UI/Console/b/g/7z                  \
+                  -t "$PKG"/usr/lib/7zip/
+  install -vm755 CPP/7zip/Bundles/SFXCon/b/g/7zCon \
+                 "$PKG"/usr/lib/7zip/7zCon.sfx
+  install -vdm755 "$PKG"/usr/bin
+  for i in 7z 7za 7zr; do
+    cat > "$PKG"/usr/bin/$i << EOS
+#!/bin/sh
+exec /usr/lib/7zip/$i "\$@"
+EOS
+    chmod 755 "$PKG"/usr/bin/$i
+  done
+  cp -rv DOC -T "$PKG"/usr/share/doc/7zip-$version
+}

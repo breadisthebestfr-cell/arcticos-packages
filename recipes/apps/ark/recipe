@@ -1,0 +1,35 @@
+# BLFS 13.1 "ark", with KDE Gear 26.08.3 (the book has 26.04.3).
+# The archive manager. libarchive does most formats (zip, tar, 7z, rar
+# reading, iso), 7zip adds 7z writing and passwords. ArcticOS: the
+# proprietary UnRar is left out on purpose; LibZip is optional and skipped
+# (libarchive opens zip files).
+name=ark
+version=26.08.3
+release=1
+description="KDE archive manager"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/ark-$version.tar.xz)
+sha256=(97063f4f714ceb76ce02b9ed806c3177216b3a39f6ddd05980d2dbb3f8c7ca7a)
+depends=(kconfig kcrash kdbusaddons kfilemetadata ki18n kio kservice kparts kwidgetsaddons kwindowsystem kiconthemes kpty libarchive 7zip)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D CMAKE_DISABLE_FIND_PACKAGE_LibZip=ON \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

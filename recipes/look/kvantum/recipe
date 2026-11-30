@@ -1,0 +1,56 @@
+# Kvantum (Look track round 2, "frosted"): an SVG-based style engine for
+# Qt programs. It draws buttons, menus, tabs, scroll bars and so on from a
+# theme's pictures, and it can make windows and menus see-through with
+# KWin's blur behind them (the "frosted glass" of the approved designs).
+# ArcticOS's own Kvantum theme is in arcticos-kvantum-theme; arcticos-look
+# makes it the default app style. Not in BLFS.
+# Upstream: https://github.com/tsujan/Kvantum (1.1.9, 2026-11-08, newest
+# stable). The release file is signed by its author (.asc next to it);
+# the pin is the SHA-256 of the release file.
+# ArcticOS:
+# - only the Qt 6 engine is built (Qt 5 is off, upstream's default: ArcticOS
+#   has no Qt 5), with KDE Frameworks (KWindowSystem: that is how the blur
+#   request reaches KWin on Wayland) and with X11 (for X11 programs through
+#   Xwayland)
+# - upstream's own themes (KvArc, KvFlat, ...) and their colour schemes are
+#   left out (release 2, owner 2026-11-30: only ArcticOS's own look in the
+#   lists). Kvantum Manager still shows ArcticOS and Kvantum's built-in
+#   default theme, and can install a theme a user downloads.
+name=kvantum
+version=1.1.9
+release=2
+description="Kvantum: SVG-based style engine for Qt programs (frosted menus and controls)"
+url=https://github.com/tsujan/Kvantum
+license="GPL-3.0-or-later"
+groups=(look)
+source=(https://github.com/tsujan/Kvantum/releases/download/V$version/Kvantum-$version.tar.xz)
+sha256=(a9ca7d108b73e932227c10e435dc6c46b53306d752a8720f91813039770513df)
+depends=(qtbase qtsvg kwindowsystem libX11 libXext)
+makedepends=(cmake qttools)
+
+build() {
+  # the CMake project is in the Kvantum/ folder of the release
+  cd Kvantum
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr   \
+        -D CMAKE_BUILD_TYPE=Release    \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON \
+        -D ENABLE_QT5=OFF              \
+        -W no-dev ..
+  make
+}
+package() {
+  cd Kvantum/build
+  make DESTDIR="$PKG" install
+  # the style plugin Qt loads, Kvantum Manager, and upstream's themes
+  test -f "$PKG"/usr/lib/qt6/plugins/styles/libkvantum.so
+  test -x "$PKG"/usr/bin/kvantummanager
+  # ArcticOS: leave out upstream's themes and their colour schemes
+  rm -r -- "$PKG"/usr/share/Kvantum/*
+  rm -f -- "$PKG"/usr/share/color-schemes/Kv*.colors
+  rmdir -- "$PKG"/usr/share/Kvantum
+  [[ -z $(find "$PKG"/usr/share/color-schemes -name '*.colors' 2>/dev/null) ]]
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

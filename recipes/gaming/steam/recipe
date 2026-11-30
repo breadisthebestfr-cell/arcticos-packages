@@ -1,0 +1,60 @@
+# ArcticOS (B11): Steam, Valve's own launcher (owner's choice, 2026-11-28:
+# native, not Flatpak). This is the small launcher Valve ships for Debian
+# and Ubuntu: on the first start it unpacks the Steam client into
+# ~/.local/share/Steam, and from then on Steam updates itself there.
+# Games and Proton run in Valve's own containers (Steam Linux Runtime,
+# pressure-vessel), so they get the libraries Valve tests with.
+# The pinned SHA-256 is the one in Valve's steam_1.0.0.87.dsc, whose
+# signature was checked against Valve's repository key (2025, fingerprint
+# DB23 C56B F0F3 77FD 0297 0A2A 8470 6F31 879D 59CB, from
+# repo.steampowered.com/steam/archive/stable/steam.gpg, next to the 2012 key
+# BA18 16EF 8E75 005F CF5E 27A1 F24A EA9F B054 98B7).
+# Changes (Arch's steam package does the same):
+# - steamdeps (installs missing libraries with apt) is a link to "true":
+#   frost already installed them (the depends list below)
+# - no apt source list (the Makefile only adds it when /etc/apt exists)
+# - Valve's udev rules for controllers (Steam Controller/Deck, PlayStation,
+#   Xbox, Switch, 8BitDo, …) and VR headsets: they let Steam Input reach
+#   them and make virtual pads (/dev/uinput)
+# - release 2 (B11 part 2): /usr/bin/steam is a small script that gives the
+#   games Steam starts the ArcticOS overlay and GameMode
+#   (/usr/lib/arcticos/game-env.sh from arcticos-overlay), then starts
+#   Valve's launcher. No "mangohud %command%" per game.
+name=steam
+version=1.0.0.87
+release=2
+description="Steam, Valve's game store and launcher (Valve's own launcher)"
+url=https://store.steampowered.com
+license="custom:steam"
+groups=(gaming)
+source=(https://repo.steampowered.com/steam/archive/stable/steam_$version.tar.gz)
+sha256=(649375d2f9377f8009aaf3e2ff09978041eb9114897d9c5a3886f1d82e27ba1f)
+# Debian's steam-launcher + steam-libs-amd64/-i386 list, ArcticOS names
+# (both 64- and 32-bit are in each package)
+depends=(bash coreutils curl make-ca dbus file python xdg-user-dirs
+         xz konsole glibc gcc libxcrypt mesa libglvnd libX11 libxcb libXinerama
+         libXScrnSaver libxkbcommon libva nss nspr libgpg-error systemd
+         fontconfig freetype alsa-lib pipewire vulkan-loader xrandr
+         xdg-desktop-portal bubblewrap pciutils usbutils hicolor-icon-theme)
+
+package() {
+  make DESTDIR="$PKG" install
+  ln -sfv /usr/bin/true "$PKG"/usr/bin/steamdeps
+  rm -v "$PKG"/usr/bin/steam
+  install -Dm755 /dev/stdin "$PKG"/usr/bin/steam <<'SH'
+#!/bin/bash
+# ArcticOS: games started from Steam get the overlay + GameMode
+# (settings: arcticos-overlay), then Valve's own launcher runs.
+[[ -r /usr/lib/arcticos/game-env.sh ]] && source /usr/lib/arcticos/game-env.sh
+exec /usr/lib/steam/bin_steam.sh "$@"
+SH
+  rm -v "$PKG"/usr/lib/steam/bin_steamdeps.py
+  install -Dm644 subprojects/steam-devices/60-steam-input.rules \
+                 "$PKG"/usr/lib/udev/rules.d/60-steam-input.rules
+  install -Dm644 subprojects/steam-devices/60-steam-vr.rules \
+                 "$PKG"/usr/lib/udev/rules.d/60-steam-vr.rules
+  install -Dm644 COPYING "$PKG"/usr/share/licenses/steam/COPYING
+  install -Dm644 steam_subscriber_agreement.txt "$PKG"/usr/share/licenses/steam/steam_subscriber_agreement.txt
+  [[ -f "$PKG"/usr/lib/steam/bootstraplinux_ubuntu12_32.tar.xz && -x "$PKG"/usr/bin/steam ]]
+  bash -n "$PKG"/usr/bin/steam
+}

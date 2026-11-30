@@ -1,0 +1,25 @@
+# BLFS: libva (VA-API: hardware video decode/encode for browsers, mpv, OBS; 64 + 32-bit)
+name=libva
+version=2.24.1
+release=1
+description="Video Acceleration API, VA-API (64 + 32-bit)"
+url=https://github.com/intel/libva
+license=MIT
+groups=(graphics)
+source=(https://github.com/intel/libva/releases/download/$version/libva-$version.tar.bz2)
+sha256=(eec6050b52876f229bd35e9df17cd31a06785e18e6f7990c445b584628483d67)
+depends=(glibc libdrm libX11 libXext libXfixes wayland)
+makedepends=(meson ninja)
+
+_opts=(--buildtype=release -D with_x11=yes -D with_wayland=yes -D with_glx=no -D enable_docs=false)
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}"
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  meson setup build32 --prefix=/usr --cross-file=lib32 "${_opts[@]}"
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

@@ -1,0 +1,31 @@
+# BLFS: Vulkan-Loader (libvulkan: finds the Vulkan drivers; 64 + 32-bit)
+name=vulkan-loader
+version=1.4.363.0
+release=1
+description="Vulkan ICD loader, libvulkan (64 + 32-bit)"
+url=https://github.com/KhronosGroup/Vulkan-Loader
+license=Apache-2.0
+groups=(graphics)
+source=(Vulkan-Loader-$version.tar.gz::https://github.com/KhronosGroup/Vulkan-Loader/archive/vulkan-sdk-$version.tar.gz)
+sha256=(941eff558fc74f248745fb7df367640cf89a8457f216dae498a74ae14b6ba6f7)
+depends=(glibc libX11 libxcb libXrandr wayland)
+makedepends=(cmake ninja python vulkan-headers)
+
+_opts=(-G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release
+       -D CMAKE_SKIP_INSTALL_RPATH=ON -D BUILD_TESTS=OFF
+       -D BUILD_WSI_XCB_SUPPORT=ON -D BUILD_WSI_XLIB_SUPPORT=ON
+       -D BUILD_WSI_WAYLAND_SUPPORT=ON -W no-dev)
+build() {
+  cmake -B build "${_opts[@]}"
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  CFLAGS="$CFLAGS -m32" CXXFLAGS="$CXXFLAGS -m32" ASMFLAGS="-m32" \
+  PKG_CONFIG=i686-pc-linux-gnu-pkg-config \
+  cmake -B build32 "${_opts[@]}" -D CMAKE_INSTALL_LIBDIR=lib32 \
+        -D CMAKE_SYSTEM_PROCESSOR=i686 -D SYSCONFDIR=/etc
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

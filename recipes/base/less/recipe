@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.46 Less
+name=less
+version=704
+release=1
+description="Terminal pager"
+license="GPL-3.0-or-later OR BSD-2-Clause"
+groups=(base)
+source=(https://www.greenwoodsoftware.com/less/less-$version.tar.gz)
+sha256=(20a0b0a2bb2525fa53c7eee9beb854b4c9cf172eabb209af7020743547bfe9fb)
+depends=(glibc ncurses)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

@@ -1,0 +1,24 @@
+# BLFS 13.1 (Xorg applications): xrandr. Steam runs it to read the screen
+# layout (Arch's steam package needs xorg-xrandr).
+name=xrandr
+version=1.5.4
+release=1
+description="Command-line tool for the X Resize and Rotate extension"
+url=https://www.x.org
+license="MIT"
+groups=(gaming)
+source=(https://www.x.org/pub/individual/app/xrandr-$version.tar.xz)
+sha256=(2cafccb2aaf2491a4068676117a0d4f90ab307724b96fffc54cd1da953779400)
+depends=(glibc libX11 libXrandr libXrender)
+makedepends=(util-macros)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  # ArcticOS: xkeystone is a Nickle script (Nickle isn't installed)
+  rm -fv "$PKG"/usr/bin/xkeystone
+}

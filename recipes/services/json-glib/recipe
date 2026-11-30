@@ -1,0 +1,30 @@
+# BLFS 13.1: JSON-GLib (JSON for GLib programs; required by
+# xdg-desktop-portal, later Flatpak)
+name=json-glib
+version=1.10.8
+release=1
+description="JSON parser and generator for GLib"
+url=https://gitlab.gnome.org/GNOME/json-glib
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://download.gnome.org/sources/json-glib/${version%.*}/json-glib-$version.tar.xz)
+sha256=(55c5c141a564245b8f8fbe7698663c87a45a7333c2a2c56f06f811ab73b212dd)
+md5=(95c3d5dd56d4ada808480739889b75bc)
+depends=(glib)
+makedepends=(meson ninja)
+
+# ArcticOS: no GObject introspection (-D introspection=disabled).
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release -D introspection=disabled ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

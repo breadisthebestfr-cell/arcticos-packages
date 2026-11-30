@@ -1,0 +1,21 @@
+# BLFS 13.1: libbytesize (does "1.5 GiB"-style size maths; libblockdev
+# needs it)
+name=libbytesize
+version=2.12
+release=1
+description="Library for working with sizes in bytes"
+url=https://github.com/storaged-project/libbytesize
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://github.com/storaged-project/libbytesize/releases/download/$version/libbytesize-$version.tar.gz)
+sha256=(8356bac2cafd2f31f39bf1ad373cef8448cab08b817aeaee5c526d54e81c3c5a)
+md5=(5314b773b20d1f3acdf3b2bf0c92549f)
+depends=(glibc gmp mpfr pcre2)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

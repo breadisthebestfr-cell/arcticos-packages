@@ -1,0 +1,26 @@
+# BLFS: libvorbis (Ogg Vorbis audio codec; 64 + 32-bit)
+name=libvorbis
+version=1.3.7
+release=1
+description="Ogg Vorbis audio codec (64 + 32-bit)"
+url=https://xiph.org/vorbis
+license="BSD-3-Clause"
+groups=(audio)
+source=(https://downloads.xiph.org/releases/vorbis/libvorbis-$version.tar.xz)
+sha256=(b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b)
+depends=(glibc libogg)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+check() { make -j1 check; }
+package() {
+  make DESTDIR="$PKG" install
+  install -vDm644 -t "$PKG"/usr/share/doc/libvorbis-$version doc/Vorbis*
+  make distclean
+  CC="gcc -m32" ./configure --prefix=/usr --libdir=/usr/lib32 --host=i686-pc-linux-gnu --disable-static
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

@@ -1,0 +1,30 @@
+# BLFS 13.1: libxmlb (fast binary XML store; AppStream keeps its app
+# catalogue cache in it)
+name=libxmlb
+version=0.3.29
+release=1
+description="Library to help create and query binary XML blobs"
+url=https://github.com/hughsie/libxmlb
+license="LGPL-2.1-or-later"
+groups=(apps)
+source=(https://github.com/hughsie/libxmlb/releases/download/$version/libxmlb-$version.tar.xz)
+sha256=(448294be33bfae62f00fa66e506f1cae80237ce71b7ab6530aefa75005eeb08a)
+md5=(83f87e2ce1fd6b34b25e7f5e1443293c)
+depends=(glib xz zstd)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  # ArcticOS: -D introspection=false (no GObject introspection; the book's
+  # documented switch for that case)
+  meson setup --prefix=/usr --buildtype=release \
+              -D gtkdoc=false                    \
+              -D introspection=false             \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

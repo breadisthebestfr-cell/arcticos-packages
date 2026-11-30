@@ -1,0 +1,17 @@
+# MLFS 13.1, 8.72 Patch
+name=patch
+version=2.8
+release=1
+description="GNU patch"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/patch/patch-$version.tar.xz)
+sha256=(f87cee69eec2b4fcbf60a396b030ad6aa3415f192aa5f7ee84cad5e11f7f5ae3)
+depends=(glibc attr)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

@@ -1,0 +1,38 @@
+# fastfetch: shows the system's details next to a logo in the terminal
+# (not in the book; the "KDE Terminal" design shows it in Konsole).
+name=fastfetch
+version=2.72.0
+release=1
+description="System information in the terminal, with the ArcticOS logo"
+url=https://github.com/fastfetch-cli/fastfetch
+license=MIT
+groups=(boot)
+source=(https://github.com/fastfetch-cli/fastfetch/archive/refs/tags/$version/fastfetch-$version.tar.gz
+        make-logo.py config.jsonc)
+sha256=(7d5964e7e91a2bc04725cf8fb7f4b0481d528e797dbf2ef60a095cc1b82123e7 SKIP SKIP)
+depends=(glibc)
+makedepends=(cmake python)
+
+build() {
+  # (fastfetch finds Vulkan, Wayland, D-Bus, PipeWire etc. at run time, by
+  # itself; it needs none of them to build)
+  cmake -B build                          \
+        -D CMAKE_INSTALL_PREFIX=/usr      \
+        -D CMAKE_BUILD_TYPE=Release       \
+        -D BUILD_TESTS=OFF                \
+        -D BUILD_FLASHFETCH=OFF           \
+        -D ENABLE_SYSTEM_YYJSON=OFF       \
+        -W no-dev
+  cmake --build build
+}
+package() {
+  DESTDIR="$PKG" cmake --install build
+  # ArcticOS: our logo (drawn from the real logo's shapes by make-logo.py)
+  # and system-wide settings: the design's details (OS, kernel, shell,
+  # desktop, CPU, GPU, packages from frost) with Deep Ice keys
+  install -d "$PKG"/usr/share/fastfetch/logos
+  python3 "$SRCDIR"/make-logo.py 30 > "$PKG"/usr/share/fastfetch/logos/arcticos.txt
+  grep -q '\$3' "$PKG"/usr/share/fastfetch/logos/arcticos.txt
+  install -Dm644 "$SRCDIR"/config.jsonc "$PKG"/etc/xdg/fastfetch/config.jsonc
+  install -Dm644 LICENSE "$PKG"/usr/share/licenses/fastfetch/LICENSE
+}

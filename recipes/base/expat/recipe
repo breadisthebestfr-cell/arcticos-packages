@@ -1,0 +1,32 @@
+# MLFS 13.1, 8.44 Expat
+name=expat
+version=2.8.3
+release=1
+description="XML parser library (64 + 32-bit)"
+license="MIT"
+groups=(base)
+source=(https://github.com/libexpat/libexpat/releases/download/R_2_8_3/expat-$version.tar.xz)
+sha256=(f6256df90c906773d344da084402b7d3e4f22ed41b1a59c989098a83d3ea0c85)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/expat-$version
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  install -v -m644 doc/*.{html,css} "$PKG"/usr/share/doc/expat-$version
+  sed -e "/^am__append_1/ s/doc//" -i Makefile
+  make clean
+  CC="gcc -m32"                        \
+  ./configure --prefix=/usr            \
+              --libdir=/usr/lib32      \
+              --host=i686-pc-linux-gnu \
+              --disable-static
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

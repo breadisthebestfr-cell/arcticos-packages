@@ -1,0 +1,12 @@
+# ArcticOS Plasma style: the parts this style doesn't draw itself (buttons,
+# pop-ups, tool tips, ...) come from Breeze ("default"), which follows the
+# Arctic Light colour scheme.
+[Settings]
+FallbackTheme=default
+
+# KWin blurs what is behind the panels (the frosting)
+[BlurBehindEffect]
+enabled=true
+
+[AdaptiveTransparency]
+enabled=true

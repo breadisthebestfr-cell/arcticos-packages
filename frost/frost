@@ -1,0 +1,13 @@
+#!/usr/bin/python3
+# frost: the ArcticOS package manager. The code lives in frostlib/.
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for d in (here, "/usr/lib/frost"):
+    if os.path.isdir(os.path.join(d, "frostlib")):
+        sys.path.insert(0, d)
+        break
+from frostlib.cli import main
+
+main()

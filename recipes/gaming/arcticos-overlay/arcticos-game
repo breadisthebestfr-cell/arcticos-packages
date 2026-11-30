@@ -1,0 +1,6 @@
+#!/bin/bash
+# ArcticOS: start a game that isn't in Steam with the overlay and GameMode,
+# the same way Steam games get them:  arcticos-game <program> [arguments]
+[[ $# -gt 0 ]] || { echo "usage: arcticos-game <program> [arguments]" >&2; exit 1; }
+source /usr/lib/arcticos/game-env.sh
+exec "$@"

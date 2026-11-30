@@ -1,0 +1,31 @@
+# BLFS 13.1: shared-mime-info (which file types exist: what opens a .png, ...)
+name=shared-mime-info
+version=2.5.1
+release=1
+description="Freedesktop.org shared MIME database"
+url=https://gitlab.freedesktop.org/xdg/shared-mime-info
+license="GPL-2.0-or-later"
+groups=(desktop)
+source=(https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/$version/shared-mime-info-$version.tar.gz)
+sha256=(ea248ea157b7fa0165f4fe282c84919fa84c3f175553642f229c8f1ab7539128)
+md5=(5f8baa7bac254ea9e65782f754a2880b)
+depends=(glib libxml2)
+makedepends=(meson ninja gettext)
+
+# ArcticOS: update-mimedb=false; the database is built on the system by
+# frost's "MIME database" hook (so the generated files aren't in a package)
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr          \
+              --buildtype=release    \
+              -D update-mimedb=false \
+              -D build-tests=false   \
+              -D build-spec=false    \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

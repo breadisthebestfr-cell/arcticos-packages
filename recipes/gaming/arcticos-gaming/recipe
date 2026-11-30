@@ -1,0 +1,34 @@
+# ArcticOS (B11): system settings for games (docs/05-desktop-and-gaming.md,
+# docs/03-system-design.md). Not part of any upstream package.
+# - vm.max_map_count = 2147483642 (SteamOS's and Arch's value; some games,
+#   e.g. Hogwarts Legacy, Counter-Strike 2, crash with the old 65530 limit)
+# - zram: compressed swap in RAM, half the size of the RAM, zstd, used
+#   before any swap on disk (priority 100). On 16 GB of RAM it holds about
+#   8 GB of swapped memory in roughly 3 GB of real RAM, so a big game plus a
+#   browser doesn't freeze the PC (docs/03: "zram via zram-generator";
+#   ArcticOS: a small script with util-linux's zramctl instead, because
+#   zram-generator is written in Rust and nothing else needs Rust).
+# Release 3 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-gaming
+version=1
+release=3
+description="ArcticOS gaming settings: memory map limit, zram swap"
+license="GPL-3.0-or-later"
+groups=(gaming)
+source=(arcticos-zram arcticos-zram.service)
+sha256=(SKIP SKIP)
+depends=(systemd util-linux kmod)
+
+package() {
+  install -Dm644 /dev/stdin "$PKG"/usr/lib/sysctl.d/80-arcticos-gaming.conf <<'CONF'
+# ArcticOS: games (SteamOS's value). See /usr/lib/sysctl.d/README.
+vm.max_map_count = 2147483642
+CONF
+  install -Dm755 "$SRCDIR"/arcticos-zram "$PKG"/usr/libexec/arcticos/arcticos-zram
+  install -Dm644 "$SRCDIR"/arcticos-zram.service "$PKG"/usr/lib/systemd/system/arcticos-zram.service
+  # = systemctl enable arcticos-zram
+  install -d "$PKG"/etc/systemd/system/swap.target.wants
+  ln -s /usr/lib/systemd/system/arcticos-zram.service \
+        "$PKG"/etc/systemd/system/swap.target.wants/arcticos-zram.service
+}

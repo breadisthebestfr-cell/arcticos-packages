@@ -1,0 +1,18 @@
+# BLFS: alsa-utils (alsamixer, aplay, speaker-test, alsactl + restore service)
+name=alsa-utils
+version=1.2.16
+release=1
+description="ALSA tools: alsamixer, aplay, speaker-test, alsactl"
+url=https://www.alsa-project.org
+license="GPL-2.0-or-later"
+groups=(audio)
+source=(https://www.alsa-project.org/files/pub/utils/alsa-utils-$version.tar.bz2)
+sha256=(092399d5e8749a1d5e188e393157521cec4b75693b60ebb79bbce728cff2232c)
+depends=(glibc alsa-lib ncurses systemd)
+
+build() {
+  ./configure --disable-alsaconf --disable-bat --disable-xmlto --disable-rst2man \
+              --with-curses=ncursesw
+  make
+}
+package() { make DESTDIR="$PKG" install; }

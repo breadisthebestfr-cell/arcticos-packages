@@ -1,0 +1,33 @@
+# BLFS 13.1 "libkexiv2", with KDE Gear 26.08.3 (the book has 26.04.3).
+# KDE's wrapper around Exiv2 (photo metadata) for Okular, Gwenview's
+# thumbnails and kio-extras.
+name=libkexiv2
+version=26.08.3
+release=1
+description="KDE wrapper for Exiv2 (photo metadata)"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/libkexiv2-$version.tar.xz)
+sha256=(7f4a9daa7bc050d8350ee4d5feb207121e31988de0c9883478d9fbde55bed927)
+depends=(qtbase exiv2)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_WITH_QT6=ON                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

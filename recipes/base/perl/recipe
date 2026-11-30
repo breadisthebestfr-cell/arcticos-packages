@@ -1,0 +1,32 @@
+# MLFS 13.1, 8.47 Perl
+name=perl
+version=5.44.0
+release=1
+description="Perl 5 language"
+license="GPL-1.0-or-later OR Artistic-1.0-Perl"
+groups=(base)
+source=(https://www.cpan.org/src/5.0/perl-$version.tar.xz)
+sha256=(505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91)
+depends=(glibc gdbm zlib bzip2 libxcrypt)
+
+build() {
+  export BUILD_ZLIB=False
+  export BUILD_BZIP2=0
+  sh Configure -des                                          \
+               -D prefix=/usr                                \
+               -D vendorprefix=/usr                          \
+               -D privlib=/usr/lib/perl5/5.44/core_perl      \
+               -D archlib=/usr/lib/perl5/5.44/core_perl      \
+               -D sitelib=/usr/lib/perl5/5.44/site_perl      \
+               -D sitearch=/usr/lib/perl5/5.44/site_perl     \
+               -D vendorlib=/usr/lib/perl5/5.44/vendor_perl  \
+               -D vendorarch=/usr/lib/perl5/5.44/vendor_perl \
+               -D man1dir=/usr/share/man/man1                \
+               -D man3dir=/usr/share/man/man3                \
+               -D pager="/usr/bin/less -isR"                 \
+               -D useshrplib                                 \
+               -D usethreads
+  make
+}
+check() { TEST_JOBS=$(nproc) make test_harness; }
+package() { make DESTDIR="$PKG" install; }

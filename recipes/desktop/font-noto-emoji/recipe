@@ -1,0 +1,17 @@
+# ArcticOS: Noto Color Emoji (colour emoji for web pages, chats, Discord)
+name=font-noto-emoji
+version=2.051
+release=1
+description="Noto Color Emoji font"
+url=https://github.com/googlefonts/noto-emoji
+license="OFL-1.1"
+groups=(desktop)
+source=(NotoColorEmoji-$version.ttf::https://github.com/googlefonts/noto-emoji/raw/v$version/fonts/NotoColorEmoji.ttf
+        noto-emoji-LICENSE-$version::https://github.com/googlefonts/noto-emoji/raw/v$version/fonts/LICENSE)
+sha256=(72a635cb3d2f3524c51620cdde406b217204e8a6a06c6a096ff8ed4b5fd6e27b 6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2)
+depends=(fontconfig)
+
+package() {
+  install -Dm644 "$SRCDIR"/NotoColorEmoji-$version.ttf "$PKG"/usr/share/fonts/noto/NotoColorEmoji.ttf
+  install -Dm644 "$SRCDIR"/noto-emoji-LICENSE-$version "$PKG"/usr/share/licenses/font-noto-emoji/LICENSE
+}

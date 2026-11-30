@@ -1,0 +1,28 @@
+# BLFS 13.1: inih (tiny reader for .ini settings files; Exiv2 uses it)
+name=inih
+version=r62
+release=1
+description="Simple .INI file parser library"
+url=https://github.com/benhoyt/inih
+license="BSD-3-Clause"
+groups=(media)
+source=(https://github.com/benhoyt/inih/archive/$version/inih-$version.tar.gz)
+sha256=(9c15fa751bb8093d042dae1b9f125eb45198c32c6704cd5481ccde460d4f8151)
+md5=(c0c6982525958a0376a3cb5bfbee14a0)
+depends=(glibc gcc)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

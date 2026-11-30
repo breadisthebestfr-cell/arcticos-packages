@@ -1,0 +1,15 @@
+# MLFS 13.1, 8.3 Man-pages
+name=man-pages
+version=6.18
+release=1
+description="Linux manual pages (sections 2-7)"
+url=https://www.kernel.org/doc/man-pages/
+license=GPL-2.0-or-later
+groups=(base)
+source=(https://www.kernel.org/pub/linux/docs/man-pages/man-pages-$version.tar.xz)
+sha256=(c934fadc8b59748c68227a34f6581d2ddf8282b73cdcd52546c8cd88b74b24d1)
+
+package() {
+  rm -v man3/crypt*          # libxcrypt has better versions
+  make -R GIT=false prefix=/usr DESTDIR="$PKG" install
+}

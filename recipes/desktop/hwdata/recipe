@@ -1,0 +1,19 @@
+# BLFS 13.1: hwdata (names of PCI/USB devices and monitor makers)
+name=hwdata
+version=0.410
+release=1
+description="Hardware identification databases (PCI, USB, monitor vendors)"
+url=https://github.com/vcrhonek/hwdata
+license="GPL-2.0-or-later"
+groups=(desktop)
+source=(https://github.com/vcrhonek/hwdata/archive/v$version/hwdata-$version.tar.gz)
+sha256=(2864b061b179b8ad8cb6a7339ca07678240a183d9cedce8677a4950acaf798e0)
+md5=(07f1de937ff5b830280f6157221164eb)
+depends=()
+
+build() {
+  ./configure --prefix=/usr --disable-blacklist
+}
+package() {
+  make DESTDIR="$PKG" install
+}

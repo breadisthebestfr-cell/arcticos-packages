@@ -1,0 +1,40 @@
+# BLFS 13.1: libproxy (finds the right web proxy settings; required by
+# kio-extras, Dolphin's extra protocols)
+name=libproxy
+version=0.5.12
+release=1
+description="Automatic proxy configuration library"
+url=https://github.com/libproxy/libproxy
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://github.com/libproxy/libproxy/archive/$version/libproxy-$version.tar.gz)
+sha256=(a1fa55991998b80a567450a9e84382421a7176a84446c95caaa8b72cf09fa86f)
+md5=(db615bbae5c20eb209a2cdbfe62e0fa3)
+depends=(glib curl duktape)
+makedepends=(meson ninja)
+
+# ArcticOS: no API docs (Gi-DocGen), GObject introspection or Vala bindings,
+# and no GNOME settings reader (needs gsettings-desktop-schemas); the KDE
+# settings reader stays on.
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                \
+        --prefix=/usr           \
+        --buildtype=release     \
+        -D release=true         \
+        -D docs=false           \
+        -D introspection=false  \
+        -D vapi=false           \
+        -D config-gnome=false
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  rm -fv "$PKG"/usr/lib/libproxy.a
+}

@@ -1,0 +1,30 @@
+# BLFS 13.1: tesseract (text recognition, OCR). Spectacle uses it to copy
+# the text out of a screenshot. ArcticOS: also installs the English
+# language data (tessdata_fast, the small fast model), without which
+# tesseract can't read anything; the book leaves that to the reader.
+name=tesseract
+version=5.5.3
+release=1
+description="OCR engine (text recognition in images) with English data"
+url=https://github.com/tesseract-ocr/tesseract
+license="Apache-2.0"
+groups=(media)
+_data=4.1.0
+source=(https://github.com/tesseract-ocr/tesseract/archive/$version/tesseract-$version.tar.gz
+        https://github.com/tesseract-ocr/tessdata_fast/raw/$_data/eng.traineddata)
+sha256=(9218e62793116d42a9f6d14cd9348518b27f382096eea3d0f2d1a24616bb5884 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2)
+md5=(561b6b104238fffa1d00362ac72ea397 -)
+depends=(leptonica curl icu libarchive)
+makedepends=(autoconf automake libtool pkgconf)
+
+# ArcticOS: no Pango, so the training tools aren't built (the book's
+# recommended Pango is only for those); the recognizer itself is complete.
+build() {
+  ./autogen.sh
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -m644 "$SRCDIR"/eng.traineddata "$PKG"/usr/share/tessdata/eng.traineddata
+}

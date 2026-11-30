@@ -1,0 +1,84 @@
+# ArcticOS (B11 part 3): Gamescope, Valve's game compositor (the one the
+# Steam Deck runs games in). On the desktop a game runs inside a Gamescope
+# window: it can render at a lower resolution and be scaled up (FSR,
+# integer, ...), have its frame rate capped, run in HDR, or be shown full
+# screen without the desktop in between. Steam: set a game's launch options
+# to   gamescope -f -- %command%   (see "arcticos-gamescope" below).
+# Not in BLFS. Gamescope builds a few libraries in at the exact versions it
+# was tested with (git submodules + meson wraps). GitHub's release tarball
+# doesn't carry them, so each one is downloaded as its own archive at the
+# commit gamescope 3.17.0 points to, and unpacked where git would put it:
+#   wlroots d783533  libliftoff 8b08dc1  vkroots 20733b9  reshade 696b14c
+#   SPIRV-Headers d790ced  glm 0af55cc  stb 5736b15  (Arch builds these too)
+# libdisplay-info comes from the system (0.4.0 is in gamescope's range).
+# Off: OpenVR (VR headsets; another big download), the tests and
+# benchmarks, Zenity error windows (Zenity isn't installed).
+name=gamescope
+version=3.17.0
+release=1
+description="Valve's micro-compositor for games (upscaling, frame limits, HDR)"
+url=https://github.com/ValveSoftware/gamescope
+license="BSD-2-Clause AND BSD-3-Clause AND LicenseRef-Reshade"
+groups=(gaming)
+_wlr=d783533489e1f75d6886c2ab5c5960090ef268f8
+_liftoff=8b08dc1c14fd019cc90ddabe34ad16596b0691f4
+_vkroots=20733b938267dcac60f6ac105dbb757f9cc8df9c
+_reshade=696b14cd6006ae9ca174e6164450619ace043283
+_spirv=d790ced752b5bfc06b6988baadef6eb2d16bdf96
+_glm=0af55ccecd98d4e5a8d1fad7de25ba429d60e863
+_stb=5736b15f7ea0ffb08dd38af21067c314d6a3aae9
+source=(gamescope-$version.tar.gz::https://github.com/ValveSoftware/gamescope/archive/refs/tags/$version.tar.gz
+        wlroots-$_wlr.tar.gz::https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/$_wlr/wlroots-$_wlr.tar.gz
+        libliftoff-$_liftoff.tar.gz::https://gitlab.freedesktop.org/emersion/libliftoff/-/archive/$_liftoff/libliftoff-$_liftoff.tar.gz
+        vkroots-$_vkroots.tar.gz::https://github.com/Joshua-Ashton/vkroots/archive/$_vkroots.tar.gz
+        reshade-$_reshade.tar.gz::https://github.com/Joshua-Ashton/reshade/archive/$_reshade.tar.gz
+        SPIRV-Headers-$_spirv.tar.gz::https://github.com/KhronosGroup/SPIRV-Headers/archive/$_spirv.tar.gz
+        glm-$_glm.tar.gz::https://github.com/g-truc/glm/archive/$_glm.tar.gz
+        stb-$_stb.tar.gz::https://github.com/nothings/stb/archive/$_stb.tar.gz)
+sha256=(77d96c2c68c7a98dd4e0b951407fa23dfb4fc30632d5ee740471c7d612f288e0 d4d7c5f4ff5729d5eff33859b58ab7ced812aca54367b75ecbdaf9aae448fff6 8de28aee6f90f47b7fc7037dcd2360166197c0b5d2033f3afdbd34f2ea1bf216 863ee36f80faa84d28e1f73b588f6f52d391d210267938a57f7a8fa14b9fd1ce 3aa6feda7773cc8ffa8fb012fe95e6207c776101e29198d0e0d34a0c5e339f6a 90141b3f6261dba643fe546d56b4539e61fe40e307c5c3b9985ea9fa0622ac3f e7f187d83523f505eb38dd25d297ea6c0d4ed856d733e808f18253f5a8fa88a0 d00921d49b06af62aa6bfb97c1b136bec661dd11dd4eecbcb0da1f6da7cedb4c)
+depends=(glibc gcc libX11 libxcb libXcomposite libXcursor libXdamage libXext
+         libXfixes libXi libXmu libXrender libXres libXtst libXxf86vm
+         libxkbcommon xcb-util-wm libdrm libinput libei libdisplay-info
+         libdecor libavif lcms2 libcap luajit pixman pipewire sdl2-compat seatd
+         systemd vulkan-loader wayland xwayland hwdata mesa)
+makedepends=(meson ninja cmake glslang vulkan-headers wayland-protocols)
+
+prepare() {
+  # each archive goes where its git submodule (or meson wrap) would be
+  _put() {
+    rm -rf "$2"; mkdir -p "$2"
+    tar -xf "$SRCDIR/$1" -C "$2" --strip-components=1
+    [[ -n $(ls -A "$2") ]]
+  }
+  _put wlroots-$_wlr.tar.gz             subprojects/wlroots
+  _put libliftoff-$_liftoff.tar.gz      subprojects/libliftoff
+  _put vkroots-$_vkroots.tar.gz         subprojects/vkroots
+  _put reshade-$_reshade.tar.gz         src/reshade
+  _put SPIRV-Headers-$_spirv.tar.gz     thirdparty/SPIRV-Headers
+  _put glm-$_glm.tar.gz                 subprojects/glm
+  _put stb-$_stb.tar.gz                 subprojects/stb
+  # the wraps' own meson.build files (meson copies these in when it clones)
+  cp -v subprojects/packagefiles/glm/meson.build subprojects/glm/
+  cp -v subprojects/packagefiles/stb/meson.build subprojects/stb/
+  # ArcticOS: the version gamescope shows comes from "git describe"; there
+  # is no git checkout (or git), so it's the release number instead
+  sed -i "s/^vcs_tag_cmd = .*/vcs_tag_cmd = ['echo', '$version']/" src/meson.build
+  grep -q "^vcs_tag_cmd = \['echo', '$version'\]" src/meson.build
+}
+build() {
+  meson setup build --prefix=/usr --buildtype=release \
+        --wrap-mode=nodownload \
+        -D force_fallback_for=glm,stb,wlroots,libliftoff,vkroots \
+        -D pipewire=enabled -D drm_backend=enabled -D sdl2_backend=enabled \
+        -D rt_cap=enabled -D avif_screenshots=enabled -D input_emulation=enabled \
+        -D enable_openvr_support=false -D enable_tests=false \
+        -D enable_zenity=false -D benchmark=disabled
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" meson install -C build --skip-subprojects
+  install -Dm644 LICENSE "$PKG"/usr/share/licenses/gamescope/LICENSE
+  install -Dm644 src/reshade/LICENSE.md "$PKG"/usr/share/licenses/gamescope/LICENSE.reshade
+  [[ -x "$PKG"/usr/bin/gamescope ]]
+  ls "$PKG"/usr/share/vulkan/implicit_layer.d/VkLayer_FROG_gamescope_wsi.*.json
+}

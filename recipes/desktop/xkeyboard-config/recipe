@@ -1,0 +1,24 @@
+# BLFS 13.1: XKeyboardConfig (the keyboard layouts: US, Dutch, ...)
+name=xkeyboard-config
+version=2.48
+release=1
+description="Keyboard layout definitions"
+url=https://www.freedesktop.org/wiki/Software/XKeyboardConfig/
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/data/xkeyboard-config/xkeyboard-config-$version.tar.xz)
+sha256=(b77041324f0109f77161ee43743fe04baa485866af8460d31e476ad3f7648fd5)
+md5=(575106aff79b589abe4aff6c4bff4782)
+depends=()
+makedepends=(meson ninja python gettext)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

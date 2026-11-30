@@ -1,0 +1,27 @@
+# BLFS 13.1: Graphene (vector/matrix types GTK 4 draws with; B11 part 3)
+# ArcticOS: -D introspection=disabled (no GObject introspection, as gtk3),
+# no installed tests.
+name=graphene
+version=1.10.8
+release=1
+description="Thin layer of graphic data types (vectors, matrices)"
+url=https://ebassi.github.io/graphene/
+license="MIT"
+groups=(gtk)
+source=(https://download.gnome.org/sources/graphene/${version%.*}/graphene-$version.tar.xz)
+sha256=(a37bb0e78a419dcbeaa9c7027bcff52f5ec2367c25ec859da31dfde2928f279a)
+md5=(169e3c507b5a5c26e9af492412070b81)
+depends=(glibc glib)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release \
+              -D introspection=disabled -D installed_tests=false ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

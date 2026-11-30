@@ -1,0 +1,31 @@
+# Bibata Modern Ice (Look track, L5): the ArcticOS mouse cursor, chosen by
+# the owner on 2026-11-29 instead of drawing an own "Snowdrop" set: white,
+# rounded, smooth. Not in BLFS.
+# ArcticOS: the release's ready-made cursor files (Bibata-Modern-Ice.tar.xz)
+# are used, not a build from source: the build needs Node.js plus Bibata's
+# own Python tools (clickgen), and the result is the same X cursor files.
+# Bibata doesn't sign releases: the pins are the SHA-256 of the GitHub
+# release file and of the licence at the same tag.
+name=bibata-cursor-theme
+version=2.0.7
+release=1
+description="Bibata Modern Ice cursor theme"
+url=https://github.com/ful1e5/Bibata_Cursor
+license="GPL-3.0-only"
+groups=(look)
+source=(https://github.com/ful1e5/Bibata_Cursor/releases/download/v$version/Bibata-Modern-Ice.tar.xz
+        bibata-cursor-theme-$version-LICENSE::https://raw.githubusercontent.com/ful1e5/Bibata_Cursor/v$version/LICENSE)
+sha256=(a68cae60c4dc706350e194ebc91c5fe48bc7bc9d59e119555834a2a7ee5078ef
+        fe92c7ac268ce17193b98298336d3793a843a94eba9efc7ad112f9f48ad9b214)
+
+package() {
+  # (frost unpacks the first archive without its top folder)
+  local c=$PKG/usr/share/icons/Bibata-Modern-Ice
+  install -d "$c"
+  cp -a cursor.theme index.theme cursors "$c"/
+  test -f "$c"/index.theme
+  test -e "$c"/cursors/left_ptr
+  test -e "$c"/cursors/default
+  chmod -R u=rwX,go=rX "$c"
+  install -Dm644 "$SRCDIR"/bibata-cursor-theme-$version-LICENSE "$PKG"/usr/share/licenses/$name/LICENSE
+}

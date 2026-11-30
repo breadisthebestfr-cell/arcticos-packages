@@ -1,0 +1,23 @@
+# BLFS: xorgproto (X11 protocol headers; only headers + .pc files)
+name=xorgproto
+version=2026.1
+release=1
+description="X11 protocol headers"
+url=https://www.x.org
+license=MIT
+groups=(graphics)
+source=(https://www.x.org/releases/individual/proto/xorgproto-$version.tar.xz)
+sha256=(f9bfe4a9ed8c8ab9d2a3b0d49797f046052dadd06b7a8b45dbffaffb137e8290)
+depends=()
+makedepends=(util-macros meson ninja)
+
+build() {
+  mkdir build && cd build
+  meson setup --prefix=/usr -D legacy=false ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  mv -v "$PKG"/usr/share/doc/xorgproto{,-$version}
+}

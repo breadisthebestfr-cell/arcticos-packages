@@ -1,0 +1,20 @@
+[Global]
+IconName=system-software-update
+Comment=ArcticOS updates
+Name=ArcticOS updates
+
+[Event/updated]
+Name=Updates installed
+Comment=ArcticOS finished installing updates
+Action=Popup
+
+[Event/failed]
+Name=Update failed
+Comment=An ArcticOS update didn't finish
+Action=Popup
+Urgency=High
+
+[Event/undone]
+Name=Update undone
+Comment=The last update was undone
+Action=Popup

@@ -1,0 +1,30 @@
+# BLFS 13.1: seatd, only its libseat library, which asks systemd-logind for
+# the screen and input devices (no seatd daemon). Gamescope's built-in
+# wlroots needs it to run as its own session on a TTY (B11 part 3).
+name=seatd
+version=0.9.3
+release=1
+description="libseat: seat management library (talks to systemd-logind)"
+url=https://git.sr.ht/~kennylevinsen/seatd
+license="MIT"
+groups=(gaming)
+source=(seatd-$version.tar.gz::https://github.com/kennylevinsen/seatd/archive/$version/seatd-$version.tar.gz)
+sha256=(302564d54d8e28191fadfd734f2675ecb0c9e0615a58011b89ef15dfa4dbaa96)
+md5=(c1cc200188d31214b88af015b1f19f7b)
+depends=(glibc systemd)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr             \
+              --buildtype=release       \
+              -D server=disabled        \
+              -D libseat-seatd=disabled \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

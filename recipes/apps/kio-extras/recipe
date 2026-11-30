@@ -1,0 +1,41 @@
+# BLFS 13.1 "kio-extras", with KDE Gear 26.08.3 (the book has 26.04.3).
+# Extra places and previews for Dolphin: sftp://, man:, info:, recently
+# used, archives as folders, thumbnails for images/text/audio covers.
+# ArcticOS: no SMB (Windows shares: needs Samba, big) and so no kdsoap;
+# no NFS (libtirpc), MTP (libmtp, Android phones over USB), Apple devices,
+# AppImage or OpenEXR thumbnails.
+name=kio-extras
+version=26.08.3
+release=1
+description="Extra KIO workers and thumbnailers"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kio-extras-$version.tar.xz)
+sha256=(5ff1e1091b162cd02c226880a6af93e6908ab32993b420fbe8fc10718e168780)
+depends=(karchive kconfig kcoreaddons ki18n kio solid syntax-highlighting kcmutils kdbusaddons knotifications libproxy plasma-activities plasma-activities-stats qcoro libssh libkexiv2 taglib)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D CMAKE_DISABLE_FIND_PACKAGE_Samba=ON        \
+        -D CMAKE_DISABLE_FIND_PACKAGE_TIRPC=ON        \
+        -D CMAKE_DISABLE_FIND_PACKAGE_Libmtp=ON       \
+        -D CMAKE_DISABLE_FIND_PACKAGE_IMobileDevice=ON \
+        -D CMAKE_DISABLE_FIND_PACKAGE_libappimage=ON  \
+        -D CMAKE_DISABLE_FIND_PACKAGE_OpenEXR=ON      \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

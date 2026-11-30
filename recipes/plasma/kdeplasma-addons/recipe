@@ -1,0 +1,47 @@
+# BLFS 13.1 "Building Plasma" (kdeplasma-addons), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=kdeplasma-addons
+version=6.8.3
+release=1
+description="Extra Plasma widgets, wallpapers and search plugins"
+url=https://invent.kde.org/plasma/kdeplasma-addons
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kdeplasma-addons-$version.tar.xz)
+sha256=(16c03d8e9116b2419a2d183b828cb858a80b5b5a4415b41b7389cadadbd012fa)
+depends=(libplasma plasma5support kconfig kcoreaddons kdbusaddons kdeclarative kglobalaccel kguiaddons kholidays ki18n kauth kcmutils knotifications krunner kservice sonnet kunitconversion kxmlgui knewstuff kjobwidgets kio ksvg kitemmodels kirigami-addons purpose icu qtdeclarative qt5compat)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# ArcticOS: the Rust helper for QMK keyboards' accent-colour lights
+# (kameleon-qmk-helper) is not built: ArcticOS has no Rust compiler.
+# The accent colour on other keyboard LEDs (sysfs) still works.
+# Not built in: QtWebEngine (web browser widget). QtQuick3D (desktop cube)
+# is only needed at run time.
+
+prepare() {
+  # ArcticOS: no Rust, so drop the QMK helper (Corrosion is only for it)
+  sed -i '/find_package(Corrosion REQUIRED)/d' CMakeLists.txt
+  sed -i '/add_subdirectory(qmk\/kameleon-qmk-helper)/d' kdeds/kameleon/CMakeLists.txt
+  ! grep -q 'Corrosion' CMakeLists.txt
+  ! grep -q 'kameleon-qmk-helper' kdeds/kameleon/CMakeLists.txt
+}
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

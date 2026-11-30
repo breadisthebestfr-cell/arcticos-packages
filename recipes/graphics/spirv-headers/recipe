@@ -1,0 +1,18 @@
+# BLFS: SPIRV-Headers (headers for SPIR-V, the Vulkan shader format)
+name=spirv-headers
+version=1.4.363.0
+release=1
+description="SPIR-V headers"
+url=https://github.com/KhronosGroup/SPIRV-Headers
+license=MIT
+groups=(graphics)
+source=(SPIRV-Headers-$version.tar.gz::https://github.com/KhronosGroup/SPIRV-Headers/archive/vulkan-sdk-$version.tar.gz)
+sha256=(5b3a0d099f5c7649e29c0938476c462e71d66ad89a0bde42fa1ba3eb476956c9)
+depends=()
+makedepends=(cmake ninja)
+
+build() {
+  cmake -B build -G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -W no-dev
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

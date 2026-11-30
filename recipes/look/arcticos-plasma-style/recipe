@@ -1,0 +1,50 @@
+# ArcticOS (Look track round 2, "frosted"): the Plasma style "ArcticOS"
+# (docs/06-aesthetics.md "Custom Plasma theme Arctic, forked from Breeze").
+# Round 1 used Breeze's panels; this one draws the top bar and the floating
+# dock the way the approved design "Desktop 1 v2" does:
+# - top bar: 12 px corners, white 72 % glass, a 1 px white edge
+# - dock: 16 px corners (release 3; the design had 24 on a 78 px dock), white
+#   60 % glass, a 1 px white edge
+# - KWin blurs what is behind them (the frosting); without blur (effects
+#   off) the glass is almost solid, so the text stays readable; "opaque"
+#   panels are solid Frost
+# The pictures are drawn by make-panel.py when the package is made.
+# Release 3 (look round 3): the corner's 1 px edge is a filled ring, not a
+# stroke; this removes the hairline seams where the corners meet the edges (see
+# make-panel.py).
+# Everything else (pop-ups, buttons, tool tips, ...) comes from Breeze
+# ("default"), which already follows the Arctic Light colours.
+# Not part of any upstream package. GPL-3.0-or-later.
+# Release 4 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-plasma-style
+version=1
+release=4
+description="ArcticOS Plasma style: frosted top bar and floating dock"
+license="GPL-3.0-or-later"
+groups=(look)
+source=(metadata.json plasmarc make-panel.py)
+sha256=(SKIP SKIP SKIP)
+depends=(libplasma plasma-workspace)
+
+package() {
+  local t=$PKG/usr/share/plasma/desktoptheme/arcticos f
+  install -d "$t"
+  install -m644 "$SRCDIR"/metadata.json "$SRCDIR"/plasmarc "$t"/
+  python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$t"/metadata.json
+  python3 -I "$SRCDIR"/make-panel.py "$t"
+  find "$t" -type d -exec chmod 755 {} + ; find "$t" -type f -exec chmod 644 {} +
+  # every file is a well-formed SVG with the top bar's and the dock's pieces
+  for f in translucent/widgets widgets solid/widgets; do
+    python3 -I - "$t/$f/panel-background.svg" << 'PY'
+import sys, xml.etree.ElementTree as ET
+ids = {e.get("id") for e in ET.parse(sys.argv[1]).iter() if e.get("id")}
+need = [p + n for p in ("", "north-", "south-")
+        for n in ("center", "top", "bottom", "left", "right", "topleft", "topright",
+                  "bottomleft", "bottomright", "hint-top-margin", "hint-left-margin")]
+missing = [n for n in need if n not in ids]
+if missing:
+    sys.exit(sys.argv[1] + " is missing: " + " ".join(missing))
+PY
+  done
+}

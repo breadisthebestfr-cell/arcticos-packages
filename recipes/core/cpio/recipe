@@ -1,0 +1,27 @@
+# BLFS cpio-2.15 (dracut packs the initramfs with it)
+name=cpio
+version=2.15
+release=1
+description="GNU cpio archiver"
+url=https://www.gnu.org/software/cpio/
+license="GPL-3.0-or-later"
+groups=(core)
+source=(https://ftpmirror.gnu.org/cpio/cpio-$version.tar.bz2)
+sha256=(937610b97c329a1ec9268553fb780037bcfff0dcffe9725ebc4fd9c1aa9075db)
+depends=(glibc)
+
+prepare() {
+  # GCC 15+ defaults to C23, where '()' means "no arguments" (BLFS fix)
+  sed -e "/^extern int (\*xstat)/s/()/(const char * restrict, struct stat * restrict)/" \
+      -i src/extern.h
+  sed -e "/^int (\*xstat)/s/()/(const char * restrict, struct stat * restrict)/" \
+      -i src/global.c
+}
+build() {
+  ./configure --prefix=/usr \
+              --enable-mt   \
+              --with-rmt=/usr/libexec/rmt
+  make
+}
+check() { make check; }
+package() { make DESTDIR="$PKG" install; }

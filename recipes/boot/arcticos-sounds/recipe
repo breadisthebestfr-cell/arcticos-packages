@@ -1,0 +1,58 @@
+# ArcticOS (Look track round 2, L6): the sound theme "ArcticOS", soft ice
+# chimes (docs/06-aesthetics.md "Sounds"). Not part of any upstream package.
+# - make-sounds.py synthesizes every sound (glass-chime tones in E major
+#   pentatonic: login rises, logout falls, notifications are two quick soft
+#   chimes, warnings repeat a note, errors fall a semitone, the volume tick
+#   and the bell are tiny and quiet; all an octave lower than first written,
+#   the owner found them too high); ffmpeg encodes them to Ogg Vorbis
+# - freedesktop sound theme "arcticos" in /usr/share/sounds/arcticos; it
+#   inherits KDE's Ocean for any sound it doesn't have
+# - emptying the bin is silent (/etc/xdg); the login chime stays off as
+#   Plasma ships it (the owner, 2026-11-29); each user can still turn any sound off in System Settings
+# The desktop uses this theme through arcticos-look's kdeglobals
+# ([Sounds] Theme=arcticos).
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-sounds
+version=1
+release=2
+description="ArcticOS sound theme (ice chimes)"
+license="GPL-3.0-or-later"
+groups=(boot)
+source=(make-sounds.py)
+sha256=(SKIP)
+makedepends=(python ffmpeg)
+depends=(ocean-sound-theme)
+
+package() {
+  local d=$PKG/usr/share/sounds/arcticos f n
+  install -d "$d"/stereo
+  python3 "$SRCDIR"/make-sounds.py "$SRCDIR"/wav
+  for f in "$SRCDIR"/wav/*.wav; do
+    n=$(basename "$f" .wav)
+    # a gentle high-pass keeps out any rumble; Vorbis quality 5
+    ffmpeg -v error -nostdin -i "$f" -af highpass=f=100 -c:a libvorbis -q:a 5 -y "$d/stereo/$n.oga"
+  done
+  cat > "$d"/index.theme << 'EOT'
+[Sound Theme]
+Name=ArcticOS
+Comment=Soft ice chimes
+Inherits=ocean
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo
+EOT
+  install -Dm644 /dev/stdin "$PKG"/etc/xdg/plasma_workspace.notifyrc << 'EOT'
+# ArcticOS: emptying the bin makes no sound (the owner, 2026-11-29). Your
+# own ~/.config/plasma_workspace.notifyrc (System Settings > Notifications)
+# wins.
+[Event/Trash: emptied]
+Action=
+EOT
+  # all the sounds Plasma names are there and are real Ogg files
+  for n in desktop-login desktop-logout message-new-instant dialog-error dialog-warning \
+           device-added device-removed audio-volume-change bell-window-system; do
+    [[ $(head -c 4 "$d/stereo/$n.oga") == OggS ]] || { echo "$n.oga is missing or not Ogg"; return 1; }
+  done
+}

@@ -1,0 +1,130 @@
+#!/usr/bin/python3 -I
+"""ArcticOS: installs updates for the update notifier (arcticos-updates).
+
+  frost-apply now       install the updates (frost update), snapshot first
+  frost-apply tonight   install them at 03:00 tonight (if the PC is on)
+  frost-apply cancel    cancel "tonight"
+  frost-apply undo      go back to the snapshot taken just before the last update
+
+Runs as root: through pkexec (polkit action org.arcticos.frost.update, which
+asks for an administrator's password every time; owner, 2026-11-30), or from
+the "tonight" timer this command itself set up. Nothing else starts it:
+ArcticOS never installs updates by itself (owner, 2026-11-30).
+Writes /var/lib/frost/last-update.json (read by the notifier) and logs to
+/var/log/frost/update-<date>.log.
+"""
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/frost")
+FROST = "/usr/bin/frost"
+DB = "/var/lib/frost"
+UPDATES = f"{DB}/updates.json"
+LAST = f"{DB}/last-update.json"
+RUNNING = f"{DB}/apply.json"
+SELF = "/usr/libexec/arcticos/frost-apply"
+
+
+def write(path, data):
+    with open(path + ".part", "w") as f:
+        json.dump(data, f, indent=1)
+    os.chmod(path + ".part", 0o644)
+    os.replace(path + ".part", path)
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def snapshots():
+    try:
+        from frostlib import snapshots as s
+        return s.listing()
+    except Exception:                         # no snapper (a test system): no undo
+        return []
+
+
+def systemctl(*args):
+    return subprocess.run(["systemctl", *args], capture_output=True, text=True)
+
+
+def now():
+    lock = open("/run/frost-apply.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("an update is already running")
+    systemctl("stop", "frost-tonight.timer")
+    pending = read(UPDATES).get("updates", [])
+    before = {r["number"] for r in snapshots()}
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    write(RUNNING, {"state": "running", "started": stamp})
+    os.makedirs("/var/log/frost", exist_ok=True)
+    log = f"/var/log/frost/update-{time.strftime('%Y%m%d-%H%M%S')}.log"
+    try:
+        with open(log, "w") as f:
+            rc = subprocess.run([FROST, "update", "-y"], stdout=f, stderr=subprocess.STDOUT).returncode
+        new = [r for r in snapshots() if r["number"] not in before]
+        pre = next((r["number"] for r in new if r.get("type") == "pre"), "")
+        subprocess.run([FROST, "check", "--offline"], capture_output=True)
+        write(LAST, {"when": stamp, "ok": rc == 0, "count": len(pending) if rc == 0 else 0,
+                     "restart": rc == 0 and any("restart" in u.get("tags", []) for u in pending),
+                     "names": [u["name"] for u in pending], "snapshot": pre, "log": log, "undone": False})
+    finally:
+        if os.path.exists(RUNNING):
+            os.unlink(RUNNING)
+    print(f"update {'finished' if rc == 0 else 'FAILED'} (log: {log})")
+    return rc
+
+
+def tonight():
+    systemctl("stop", "frost-tonight.timer")
+    r = subprocess.run(["systemd-run", "--unit=frost-tonight", "--description=ArcticOS updates (tonight)",
+                        "--on-calendar=*-*-* 03:00:00", "--timer-property=AccuracySec=1min",
+                        "--property=Type=oneshot", SELF, "now"], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"couldn't set up tonight's update: {r.stderr.strip()}")
+    print("updates will be installed at 03:00 tonight")
+    return 0
+
+
+def cancel():
+    systemctl("stop", "frost-tonight.timer")
+    print("tonight's update is cancelled")
+    return 0
+
+
+def undo(dry=False):
+    last = read(LAST)
+    n = last.get("snapshot")
+    if not n:
+        sys.exit("there's no snapshot from the last update to go back to")
+    if not any(r["number"] == str(n) for r in snapshots()):
+        sys.exit(f"the snapshot from before the last update (#{n}) isn't there any more")
+    if dry:                                   # (the VM test: say what would happen)
+        print(f"UNDO-TARGET={n}")
+        return 0
+    rc = subprocess.run([FROST, "rollback", str(n), "-y"]).returncode
+    if rc == 0:
+        last["undone"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        write(LAST, last)
+    return rc
+
+
+if __name__ == "__main__":
+    if os.geteuid() != 0:
+        sys.exit("frost-apply runs as root (the update notifier starts it through pkexec)")
+    cmds = {"now": now, "tonight": tonight, "cancel": cancel, "undo": undo}
+    if sys.argv[1:] == ["undo", "--dry"]:
+        sys.exit(undo(dry=True))
+    if len(sys.argv) != 2 or sys.argv[1] not in cmds:
+        sys.exit(__doc__)
+    sys.exit(cmds[sys.argv[1]]())

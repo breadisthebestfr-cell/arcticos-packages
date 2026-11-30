@@ -1,0 +1,21 @@
+# BLFS 13.1: libXtst (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libXtst
+version=1.2.5
+release=1
+description="X Record and Test extensions library"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libXtst-$version.tar.xz)
+sha256=(b50d4c25b97009a744706c1039c598f4d8e64910c9fde381994e1cae235d9242)
+md5=(b62dc44d8e63a67bb10230d54c44dcb7)
+depends=(glibc libX11 libXext libXi)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libXtst-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,32 @@
+# BLFS 13.1 "Building Plasma" (kde-gtk-config), version 6.8.3 (the book has 6.7.4).
+# Built in B9 with GTK. Keeps GTK programs' theme, icons, fonts and cursor
+# in step with Plasma's settings.
+name=kde-gtk-config
+version=6.8.3
+release=1
+description="Plasma's settings for GTK programs (theme, icons, fonts)"
+url=https://invent.kde.org/plasma/kde-gtk-config
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kde-gtk-config-$version.tar.xz)
+sha256=(ce5d555049afbf2162125e1d6ae75a4b9a3ebfa8f87043f94a0a44472da96cb4)
+depends=(gtk3 gsettings-desktop-schemas kdecoration kconfig kcoreaddons kdbusaddons kguiaddons kwindowsystem kcolorscheme kded qtsvg breeze-gtk)
+makedepends=(cmake extra-cmake-modules sassc)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  [[ ! -e "$PKG"/usr/etc ]]
+}

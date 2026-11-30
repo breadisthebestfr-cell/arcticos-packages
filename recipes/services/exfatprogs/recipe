@@ -1,0 +1,20 @@
+# Not in BLFS 13.1: exfatprogs (create/check/rename exFAT file systems, the
+# usual format of big USB sticks and SD cards; the kernel reads exFAT itself)
+name=exfatprogs
+version=1.4.5
+release=1
+description="exFAT file system tools (mkfs.exfat, fsck.exfat, exfatlabel)"
+url=https://github.com/exfatprogs/exfatprogs
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://github.com/exfatprogs/exfatprogs/releases/download/$version/exfatprogs-$version.tar.xz)
+sha256=(68464a07d90e9fda5475df68800b88eac2bc76076d157fd13cd8d936e0c369b0)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,23 @@
+# BLFS 13.1: libpcap (packet capture; Plasma's system monitor uses it to
+# show network use per program)
+name=libpcap
+version=1.10.6
+release=1
+description="Packet capture library"
+url=https://www.tcpdump.org
+license="BSD-3-Clause"
+groups=(services)
+source=(https://www.tcpdump.org/release/libpcap-$version.tar.gz)
+sha256=(872dd11337fe1ab02ad9d4fee047c9da244d695c6ddf34e2ebb733efd4ed8aa9)
+md5=(f49b1c1877dcbb3b7f5147429aa047f9)
+depends=(glibc libnl dbus)
+
+# ArcticOS: the book's optional sed to skip the static library is used.
+build() {
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  sed -i '/INSTALL_DATA.*libpcap.a\|RANLIB.*libpcap.a/ s/^/#/' Makefile
+  make DESTDIR="$PKG" install
+}

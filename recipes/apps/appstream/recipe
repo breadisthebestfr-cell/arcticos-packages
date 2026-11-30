@@ -1,0 +1,53 @@
+# BLFS 13.1: AppStream (app catalogue metadata: names, icons, screenshots).
+# Discover needs its Qt library (AppStreamQt), Flatpak needs the C library.
+name=appstream
+version=1.1.6
+release=1
+description="Software component metadata library (with AppStreamQt)"
+url=https://www.freedesktop.org/wiki/Distributions/AppStream/
+license="LGPL-2.1-or-later"
+groups=(apps)
+source=(https://www.freedesktop.org/software/appstream/releases/AppStream-$version.tar.xz)
+sha256=(e298929f39729e84a70f6be6941f3e7f3fc2ee3c83cb3ea1b1b5b280a8fe3a24)
+md5=(cc07d222289ec963be208c3757bde6a9)
+depends=(glib curl libxml2 libfyaml libxmlb zstd systemd wayland qtbase)
+makedepends=(meson ninja gperf libxslt)
+
+prepare() {
+  # ArcticOS: itstool (it needs libxml2's Python module, which ArcticOS
+  # doesn't build) is only used to merge translations into appstreamcli's
+  # own metainfo file. Install that file untranslated instead.
+  sed -i "/^metainfo_i18n = i18n.itstool_join(/,/^)/c\\
+metainfo_i18n = custom_target('metainfo-copy',\\
+    input: metainfo_with_relinfo,\\
+    output: 'org.freedesktop.appstream.cli.metainfo.xml',\\
+    command: ['cp', '@INPUT@', '@OUTPUT@'],\\
+    install: true,\\
+    install_dir: metainfo_dir)" data/meson.build
+  grep -q "metainfo-copy" data/meson.build
+}
+build() {
+  mkdir build
+  cd    build
+  # ArcticOS: -D qt=true (Discover), -D gir=false (no GObject introspection),
+  # -D man=false (needs docbook-xsl-ns, ArcticOS has the -nons stylesheets)
+  meson setup --prefix=/usr            \
+              --buildtype=release      \
+              -D apidocs=false         \
+              -D bash-completion=false \
+              -D stemming=false        \
+              -D qt=true               \
+              -D gir=false             \
+              -D man=false             \
+              ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  if [[ -d "$PKG"/usr/share/doc/appstream ]]; then
+    mv -v "$PKG"/usr/share/doc/appstream{,-$version}
+  fi
+  # ArcticOS: the book's operating-system metainfo file (describing LFS) is
+  # left out; ArcticOS's own one belongs in arcticos-release.
+}

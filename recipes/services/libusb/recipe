@@ -1,0 +1,21 @@
+# BLFS 13.1: libusb (direct USB device access; UPower and lsusb use it, and
+# later game controllers/RGB tools)
+name=libusb
+version=1.0.30
+release=1
+description="Library for USB device access from user space"
+url=https://libusb.info
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://github.com/libusb/libusb/releases/download/v$version/libusb-$version.tar.bz2)
+sha256=(fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf)
+md5=(b0b0bacc2c6919515db8e863f0517db8)
+depends=(glibc systemd)
+
+build() {
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

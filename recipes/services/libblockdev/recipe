@@ -1,0 +1,34 @@
+# BLFS 13.1: libblockdev (one library for disks, partitions, encryption,
+# file systems; the engine behind UDisks)
+name=libblockdev
+version=3.5.0
+release=1
+description="Library for manipulating block devices"
+url=https://github.com/storaged-project/libblockdev
+license="LGPL-2.1-or-later"
+groups=(services)
+source=(https://github.com/storaged-project/libblockdev/releases/download/$version/libblockdev-$version.tar.gz)
+sha256=(bccd30e6b5d11504de60d9889ff6a2a25b07a4ec8f04070f2387e168301b3e3a)
+md5=(68448042ea0a2073098fc4ae37b01cbf)
+depends=(glib cryptsetup keyutils libatasmart libbytesize libnvme lvm2 kmod util-linux e2fsprogs)
+
+# The book's switches. ArcticOS: --without-python3 instead of --with-python3
+# (the Python part is GObject-introspection "overrides", and ArcticOS has no
+# introspection) and --disable-introspection.
+build() {
+  ./configure --prefix=/usr      \
+              --sysconfdir=/etc  \
+              --without-python3  \
+              --disable-introspection \
+              --without-escrow   \
+              --without-gtk-doc  \
+              --without-lvm      \
+              --without-lvm_dbus \
+              --without-nvdimm   \
+              --without-tools    \
+              --without-smartmontools
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

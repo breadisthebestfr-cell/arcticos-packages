@@ -1,0 +1,30 @@
+# BLFS 13.1: at-spi2-core (accessibility bus; also provides ATK, which
+# GTK3 needs)
+name=at-spi2-core
+version=2.60.6
+release=1
+description="Accessibility service and the ATK library"
+url=https://gitlab.gnome.org/GNOME/at-spi2-core
+license="LGPL-2.1-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/at-spi2-core/${version%.*}/at-spi2-core-$version.tar.xz)
+sha256=(a89b64a8b217a8042bdf0e35cbfab629ceee35640dba75df578afde9aa789d57)
+md5=(1082626c9a82694b7900f8283b20dfac)
+depends=(dbus glib libxml2 libX11 libXi libXtst gsettings-desktop-schemas)
+makedepends=(meson ninja)
+
+# ArcticOS: -D introspection=disabled (no GObject introspection).
+build() {
+  mkdir build
+  cd    build
+  meson setup ..                  \
+        --prefix=/usr             \
+        --buildtype=release       \
+        -D gtk2_atk_adaptor=false \
+        -D introspection=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

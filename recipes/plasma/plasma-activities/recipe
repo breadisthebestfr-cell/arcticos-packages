@@ -1,0 +1,32 @@
+# BLFS 13.1: plasma-activities, version 6.8.3 (the book has 6.7.4). The
+# book builds it on its own page before the Plasma loop.
+name=plasma-activities
+version=6.8.3
+release=1
+description="Core library for Plasma Activities"
+url=https://invent.kde.org/plasma/plasma-activities
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-activities-$version.tar.xz)
+sha256=(bdd3c491e74a2c4b1afa3c8074edfbf8b024b6584c945e56ed9f3a28254c80f1)
+depends=(qtbase qtdeclarative kconfig kcoreaddons)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,21 @@
+# BLFS 13.1: libXres (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libXres
+version=1.2.3
+release=1
+description="X Resource extension library"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libXres-$version.tar.xz)
+sha256=(d2de8f5401d6c86a8992791654547eb8def585dfdc0c08cc16e24ef6aeeb69dc)
+md5=(5014282a08b54ec0edfa73c5cf9ae2c1)
+depends=(glibc libX11 libXext)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libXres-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

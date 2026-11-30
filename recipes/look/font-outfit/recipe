@@ -1,0 +1,27 @@
+# ArcticOS (Look track): Outfit, the font of the big login clock and the
+# "ArcticOS" wordmark (docs/06: headings and the clock, thin and airy).
+# Upstream has no release files, only git tags; this is the archive GitHub
+# makes of tag 1.1 (commit 54f31ceb8ad242b94cf522d51d9b22eb2ec87596). It
+# carries the ready-made fonts in fonts/ttf, so nothing is built.
+# ArcticOS: only the static TTFs (Thin 100 ... Black 900) are installed, not
+# the variable Outfit[wght].ttf as well: with both, fontconfig offers two
+# "Outfit" families and Qt may pick either one for a weight.
+name=font-outfit
+version=1.1
+release=1
+description="Outfit typeface (geometric sans, 9 weights)"
+url=https://github.com/Outfitio/Outfit-Fonts
+license="OFL-1.1"
+groups=(look)
+source=(Outfit-Fonts-$version.tar.gz::https://github.com/Outfitio/Outfit-Fonts/archive/$version/Outfit-Fonts-$version.tar.gz)
+sha256=(fcf014f408292b0282e78ac49165ad7bc56eb1bb1fe5ec471ef65e0ac4b4bbfa)
+depends=(fontconfig)
+
+package() {
+  install -vdm755 "$PKG"/usr/share/fonts/outfit "$PKG"/usr/share/licenses/font-outfit
+  install -vm644 fonts/ttf/Outfit-*.ttf "$PKG"/usr/share/fonts/outfit/
+  # the weights the login screen uses: ExtraLight (200, clock) and Regular (400)
+  ls "$PKG"/usr/share/fonts/outfit/Outfit-{ExtraLight,Regular}.ttf > /dev/null
+  [[ $(ls "$PKG"/usr/share/fonts/outfit | wc -l) == 9 ]]
+  install -vm644 OFL.txt "$PKG"/usr/share/licenses/font-outfit/
+}

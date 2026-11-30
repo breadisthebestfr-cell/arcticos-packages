@@ -1,0 +1,27 @@
+# BLFS 13.1: breeze-icons (KDE's icon theme; Papirus becomes the ArcticOS
+# default later in the Look track, Breeze stays as the fallback)
+name=breeze-icons
+version=6.32.0
+release=1
+description="Breeze icon theme"
+url=https://invent.kde.org/frameworks/breeze-icons
+license="LGPL-3.0-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/frameworks/${version%.*}/breeze-icons-$version.tar.xz)
+sha256=(3e14087f180ece104dbf9cb23f2c7140759b9dd7c35d8d9defdfcfdee538628f)
+depends=()
+makedepends=(cmake extra-cmake-modules qtbase)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D BUILD_TESTING=OFF         \
+        -D WITH_ICON_GENERATION=OFF  \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

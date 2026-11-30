@@ -1,0 +1,39 @@
+# BLFS 13.1: libvpx (VP8 and VP9 video codecs: WebM videos, YouTube, video calls)
+name=libvpx
+version=1.16.0
+release=1
+description="VP8 and VP9 video codec library"
+url=https://www.webmproject.org
+license="BSD-3-Clause"
+groups=(media)
+source=(https://github.com/webmproject/libvpx/archive/v$version/libvpx-$version.tar.gz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/libvpx-$version-security_fix-1.patch)
+sha256=(7a479a3c66b9f5d5542a4c6a1b7d3768a983b1e5c14c60a9396edc9b649e015c
+        d608171f1bab79d38a2aebf850869d698f7134b62067530a290bac70fae90335)
+md5=(fb51551487ecfdec93f3d243b7fb1a67 -)
+depends=(glibc gcc)
+makedepends=(nasm)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/libvpx-$version-security_fix-1.patch
+  sed -i 's/cp -p/cp/' build/make/Makefile
+}
+# ArcticOS: --as=nasm. ArcticOS has no 'which' program, which libvpx's
+# configure uses to look for an assembler; naming NASM directly skips that.
+build() {
+  mkdir libvpx-build
+  cd    libvpx-build
+  ../configure --prefix=/usr    \
+               --enable-shared  \
+               --disable-static \
+               --as=nasm
+  make
+}
+check() {
+  cd libvpx-build
+  LD_LIBRARY_PATH=. make test
+}
+package() {
+  cd libvpx-build
+  make DESTDIR="$PKG" install
+}

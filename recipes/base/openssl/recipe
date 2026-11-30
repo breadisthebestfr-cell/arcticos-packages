@@ -1,0 +1,44 @@
+# MLFS 13.1, 8.50 OpenSSL
+name=openssl
+version=4.0.1
+release=1
+description="TLS/crypto library and tools (64 + 32-bit)"
+license="Apache-2.0"
+groups=(base)
+source=(https://github.com/openssl/openssl/releases/download/openssl-$version/openssl-$version.tar.gz)
+sha256=(2db3f3a0d6ea4b59e1f094ace2c8cd536dffb87cdc39084c5afa1e6f7f37dd09)
+depends=(glibc zlib)
+
+prepare() {
+  # ArcticOS: with -march=x86-64-v3, the 32-bit build defines __AVX2__, but the
+  # AVX2 base64 code is 64-bit only (its header is only included on x86_64).
+  sed -i 's/#if defined(__AVX2__) && defined(HAVE_AVX2_INTRINSICS)/& \&\& defined(__x86_64__)/' \
+      crypto/evp/encode.c
+  grep -c '__AVX2__) && defined(HAVE_AVX2_INTRINSICS) && defined(__x86_64__)' crypto/evp/encode.c
+}
+
+build() {
+  ./config --prefix=/usr         \
+           --openssldir=/etc/ssl \
+           --libdir=lib          \
+           shared                \
+           zlib-dynamic
+  make
+}
+check() { make test; }
+package() {
+  make DESTDIR="$PKG" INSTALL_LIBS= MANSUFFIX=ssl install
+  mv -v "$PKG"/usr/share/doc/openssl "$PKG"/usr/share/doc/openssl-$version
+  cp -vfr doc/* "$PKG"/usr/share/doc/openssl-$version
+  make distclean
+  ./config --prefix=/usr         \
+           --openssldir=/etc/ssl \
+           --libdir=lib32        \
+           shared                \
+           zlib-dynamic          \
+           no-docs               \
+           linux-x86
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

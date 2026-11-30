@@ -1,0 +1,21 @@
+# BLFS 13.1: luajit (fast Lua 5.1; mpv's scripts, e.g. its on-screen controls,
+# run on it: mpv doesn't work with Lua 5.4)
+name=luajit
+version=20260213
+release=1
+description="Just-in-time compiler for Lua 5.1"
+url=https://luajit.org
+license="MIT"
+groups=(media)
+source=(https://anduin.linuxfromscratch.org/BLFS/luajit/luajit-$version.tar.xz)
+sha256=(fb81576bb22649178e6c31eff041acb5ba60e408d39b01df483f39d304c95009)
+md5=(6459b2696188b74edf950926cb3bacd1)
+depends=(glibc)
+
+build() {
+  make PREFIX=/usr amalg
+}
+package() {
+  make PREFIX=/usr DESTDIR="$PKG" install
+  rm -v "$PKG"/usr/lib/libluajit-5.1.a
+}

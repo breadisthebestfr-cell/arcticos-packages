@@ -1,0 +1,39 @@
+# BLFS 13.1 "About Firmware": linux-firmware, trimmed to what this PC needs
+# (docs/03): amdgpu (the RX 9060 XT, RDNA4: gc_12_0_*), amd-ucode (Ryzen
+# CPU microcode, loaded early by dracut) and rtl_nic (the Realtek RTL8111/8168
+# Ethernet). The PC has no Wi-Fi or Bluetooth card, so those blobs are left
+# out (add them when a dongle shows up). amdgpu and rtl_nic are installed
+# zstd-compressed (the kernel reads .zst firmware: CONFIG_FW_LOADER_COMPRESS_ZSTD=y).
+# The pinned SHA-256 matches kernel.org's sha256sums list for this release.
+name=linux-firmware
+version=20261124
+release=1
+description="Firmware for AMD graphics, AMD CPU microcode and Realtek Ethernet"
+url=https://gitlab.com/kernel-firmware/linux-firmware
+license="custom (see WHENCE and LICENSE.* files)"
+groups=(core)
+source=(https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-$version.tar.xz)
+sha256=(2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54)
+depends=()
+makedepends=(zstd python)
+
+package() {
+  local all="$SRCDIR/all-firmware"
+  mkdir -p "$all"
+  # upstream's installer (copy-firmware.sh: files + the links listed in WHENCE)
+  ./copy-firmware.sh --zstd "$all" > /dev/null
+  install -d "$PKG"/usr/lib/firmware "$PKG"/usr/share/licenses/linux-firmware
+  for d in amdgpu rtl_nic; do
+    cp -a "$all/$d" "$PKG"/usr/lib/firmware/
+  done
+  # CPU microcode stays uncompressed: dracut copies it as it is into the
+  # early part of the initramfs, which the kernel reads before anything else
+  install -d "$PKG"/usr/lib/firmware/amd-ucode
+  install -m644 amd-ucode/*.bin "$PKG"/usr/lib/firmware/amd-ucode/
+  # RDNA4 (RX 9060 XT) firmware must be there
+  ls "$PKG"/usr/lib/firmware/amdgpu/gc_12_0_0_*.bin.zst > /dev/null
+  ls "$PKG"/usr/lib/firmware/amd-ucode/microcode_amd_fam19h.bin > /dev/null
+  # no link may point outside the kept folders
+  ! find "$PKG"/usr/lib/firmware -xtype l | grep .
+  install -m644 WHENCE LICENSES/LICENSE.amdgpu LICENSES/LICENSE.amd-ucode "$PKG"/usr/share/licenses/linux-firmware/
+}

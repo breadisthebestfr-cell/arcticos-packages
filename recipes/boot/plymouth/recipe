@@ -1,0 +1,56 @@
+# Plymouth: the boot splash (not in the book). It shows ArcticOS's boot
+# animation (package arcticos-plymouth) from the first second of booting
+# until the login screen, and again when shutting down.
+# The kernel needs "splash" on its command line (ArcticOS's boot menus have it).
+name=plymouth
+version=26.134.222
+release=1
+description="Graphical boot animation"
+url=https://gitlab.freedesktop.org/plymouth/plymouth
+license="GPL-2.0-or-later"
+groups=(boot)
+source=(https://www.freedesktop.org/software/plymouth/releases/plymouth-$version.tar.xz)
+sha256=(6ee1068216c5047923fabf0f6aa583e9d77cab383077358df3fc22f2ee398bb0)
+depends=(glibc libpng libdrm libevdev libxkbcommon xkeyboard-config pango cairo freetype systemd gtk3)
+makedepends=(meson ninja)
+
+build() {
+  # ArcticOS: the distribution defaults name our theme, and Plymouth may use
+  # the firmware's simple framebuffer (simpledrm) until the real graphics
+  # driver (amdgpu) is loaded: the initramfs then needs no GPU drivers or
+  # firmware (dracut reads UseSimpledrm from this file), so it stays small.
+  sed -i -e 's/^Theme=.*/Theme=arcticos/' \
+         -e '/^DeviceTimeout=/a UseSimpledrm=1' src/plymouthd.defaults
+  grep -q '^Theme=arcticos$' src/plymouthd.defaults
+  grep -q '^UseSimpledrm=1$' src/plymouthd.defaults
+  # ArcticOS: Plymouth reads its version from the folder name
+  # (plymouth-<version>), but frost unpacks into a folder called "src"
+  printf '#!/bin/sh\necho %s\n' "$version" > scripts/generate-version.sh
+  mkdir build
+  cd    build
+  # ArcticOS: the fallback colours are Arctic white instead of Plymouth's grey;
+  # the X11 preview renderer (gtk) is kept: the VM test uses it to show the
+  # theme in a window. No docs (they need DocBook stylesheets).
+  meson setup ..                               \
+        --prefix=/usr                          \
+        --sysconfdir=/etc                      \
+        --localstatedir=/var                   \
+        --buildtype=release                    \
+        -D release-file=/etc/os-release        \
+        -D logo=/usr/share/arcticos/logo/arcticos-logo-128.png \
+        -D background-color=0xF3F9FE           \
+        -D background-start-color-stop=0xFFFFFF \
+        -D background-end-color-stop=0xE3F1FB  \
+        -D docs=false                          \
+        -D upstart-monitoring=false
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  # the folders Plymouth keeps its boot log/boot time in
+  rm -rf "$PKG"/var/lib "$PKG"/var/spool "$PKG"/run
+  install -d "$PKG"/usr/lib/tmpfiles.d
+  echo 'd /var/lib/plymouth 0755 root root -' > "$PKG"/usr/lib/tmpfiles.d/plymouth.conf
+  grep -q '^Theme=arcticos' "$PKG"/usr/share/plymouth/plymouthd.defaults
+}

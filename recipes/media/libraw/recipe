@@ -1,0 +1,27 @@
+# BLFS 13.1: LibRaw (opens camera RAW photos: .CR2, .NEF, .ARW, ...; Gwenview
+# and kimageformats can use it)
+name=libraw
+version=0.22.2
+release=1
+description="Camera RAW photo decoding library"
+url=https://www.libraw.org
+license="LGPL-2.1-only OR CDDL-1.0"
+groups=(media)
+source=(https://www.libraw.org/data/LibRaw-$version.tar.gz)
+sha256=(de86b035655accff8d4010f1a221fdf50d353cb7b1422ba26f14a0db92612cfa)
+md5=(18b348b6c461d92fac7fd991c816b50a)
+depends=(glibc gcc libjpeg-turbo lcms2 zlib)
+
+# ArcticOS: no --enable-jasper (JasPer isn't in ArcticOS; it only matters for
+# a few very old cameras that saved JPEG 2000 previews)
+build() {
+  ./configure --prefix=/usr    \
+              --enable-jpeg    \
+              --enable-lcms    \
+              --disable-static \
+              --docdir=/usr/share/doc/libraw-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

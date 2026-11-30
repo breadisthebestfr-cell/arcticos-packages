@@ -1,0 +1,33 @@
+# BLFS 13.1 "Building Plasma" (plasma-workspace-wallpapers), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma-workspace-wallpapers
+version=6.8.3
+release=1
+description="Extra wallpapers for Plasma"
+url=https://invent.kde.org/plasma/plasma-workspace-wallpapers
+license="LGPL-3.0-only AND CC-BY-SA-4.0"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-workspace-wallpapers-$version.tar.xz)
+sha256=(fa4ff783f41c8fa08a58d32f094d7acc6c5ac268e23354bd49a40a35617463d6)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,29 @@
+# BLFS: PulseAudio, CLIENT side only (libpulse, pactl, paplay/parec). The sound
+# server itself is PipeWire's pipewire-pulse. Firefox, games and Lyrnux talk
+# to it through libpulse. 64 + 32-bit libpulse.
+name=pulseaudio
+version=17.0
+release=1
+description="PulseAudio client library and tools: libpulse, pactl, paplay, parec (64 + 32-bit)"
+url=https://www.freedesktop.org/wiki/Software/PulseAudio
+license="LGPL-2.1-or-later"
+groups=(audio)
+source=(https://www.freedesktop.org/software/pulseaudio/releases/pulseaudio-$version.tar.xz)
+sha256=(053794d6671a3e397d849e478a80b82a63cb9d8ca296bd35b73317bb5ceb87b5)
+depends=(glibc dbus libsndfile glib pipewire)
+makedepends=(meson ninja)
+
+_opts=(--buildtype=release -D auto_features=disabled
+       -D daemon=false -D client=true -D doxygen=false -D man=false -D tests=false
+       -D database=simple -D dbus=enabled)
+build() {
+  meson setup build --prefix=/usr "${_opts[@]}" -D glib=enabled
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  meson setup build32 --prefix=/usr --cross-file=lib32 "${_opts[@]}" -D glib=disabled
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

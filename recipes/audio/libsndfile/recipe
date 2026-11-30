@@ -1,0 +1,36 @@
+# BLFS: libsndfile (reads/writes sound files; pw-play and paplay use it; 64 + 32-bit)
+name=libsndfile
+version=1.2.2
+release=2
+description="Library for reading and writing sound files (64 + 32-bit)"
+url=https://libsndfile.github.io/libsndfile
+license="LGPL-2.1-or-later"
+groups=(audio)
+source=(https://github.com/libsndfile/libsndfile/releases/download/$version/libsndfile-$version.tar.xz)
+sha256=(3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e)
+depends=(glibc flac libogg libvorbis opus alsa-lib lame mpg123)
+
+# ArcticOS: no MP3 (LAME/mpg123 aren't in ArcticOS yet) and no sqlite tool.
+# ArcticOS: -std=gnu17 (its ALAC code defines its own 'false'/'bool', which
+# GCC 15+ rejects in its default C23 mode)
+# Release 2 (B8d): the 64-bit library reads and writes MP3 now (lame +
+# mpg123 from media). The 32-bit half keeps --disable-mpeg: lame and
+# mpg123 are 64-bit only.
+build() {
+  CFLAGS="$CFLAGS -std=gnu17"
+  ./configure --prefix=/usr --disable-static --disable-sqlite \
+              --docdir=/usr/share/doc/libsndfile-$version
+  make
+}
+check() { make check; }
+package() {
+  CFLAGS="$CFLAGS -std=gnu17"
+  make DESTDIR="$PKG" install
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32" ./configure --prefix=/usr --libdir=/usr/lib32 \
+      --host=i686-pc-linux-gnu --disable-static --disable-mpeg --disable-sqlite \
+      --disable-full-suite --disable-alsa
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

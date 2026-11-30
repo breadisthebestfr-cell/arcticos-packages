@@ -1,0 +1,39 @@
+# KDE Gear 26.08.3: KDE Connect (not in BLFS 13.1). Phone <-> PC:
+# notifications, clipboard, file sending, media control, remote input.
+# ArcticOS: Wayland only (WITH_X11=OFF, avoids libfakekey); no Bluetooth
+# backend (Qt Bluetooth/qtconnectivity isn't built; Wi-Fi works); no ufw
+# firewall rule (no ufw); no modem telephony plugin. Browsing the phone's
+# files needs sshfs at run time (not in ArcticOS yet).
+name=kdeconnect-kde
+version=26.08.3
+release=1
+description="Connect your phone to the desktop"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kdeconnect-kde-$version.tar.xz)
+sha256=(f554a190cc15039f12af14b1f4ccdb3754a308327623a750bc3f4f59b59239fd)
+depends=(kirigami-addons kpackage pulseaudio-qt kstatusnotifieritem ki18n kdbusaddons kiconthemes knotifications kio kcolorscheme kservice solid kirigami kpeople kwindowsystem kguiaddons kcrash kitemmodels kwidgetsaddons qqc2-desktop-style qtdeclarative qtmultimedia qtwayland wayland libxkbcommon libei libevdev dbus openssl)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D WITH_X11=OFF                     \
+        -D BLUETOOTH_ENABLED=OFF            \
+        -D INSTALL_UFW_APPLICATION_RULE=OFF \
+        -D CMAKE_DISABLE_FIND_PACKAGE_KF6ModemManagerQt=ON \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

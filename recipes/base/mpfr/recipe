@@ -1,0 +1,25 @@
+# MLFS 13.1, 8.24 MPFR
+name=mpfr
+version=4.2.2
+release=1
+description="Multiple-precision floating point library"
+license="LGPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/mpfr/mpfr-$version.tar.xz)
+sha256=(b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01)
+depends=(gmp)
+
+options=(checkfatal)   # the book: never skip, must pass
+build() {
+  ./configure --prefix=/usr        \
+              --disable-static     \
+              --enable-thread-safe \
+              --docdir=/usr/share/doc/mpfr-$version
+  make
+  make html
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  make DESTDIR="$PKG" install-html
+}

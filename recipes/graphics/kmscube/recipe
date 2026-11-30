@@ -1,0 +1,21 @@
+# kmscube (Mesa project): draws a spinning cube straight to the screen through
+# KMS/GBM/EGL, no desktop needed. The B7 VM test uses it. Not in BLFS; it has
+# no releases, so it's pinned to a commit.
+name=kmscube
+version=0.0.0.git20251024
+release=1
+description="Spinning cube on the bare display (KMS/GBM/EGL test)"
+url=https://gitlab.freedesktop.org/mesa/kmscube
+license=MIT
+groups=(graphics)
+_commit=f60e50e887d3c49e91ac9b06d8199b36152632fa
+source=(kmscube-$_commit.tar.gz::https://gitlab.freedesktop.org/mesa/kmscube/-/archive/$_commit/kmscube-$_commit.tar.gz)
+sha256=(e676b733d351d345b9cbf919dfaf84a5ef16e71f328c542f5614027bd4ca2e05)
+depends=(glibc libdrm mesa libglvnd)
+makedepends=(meson ninja)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release -D gstreamer=disabled
+  ninja -C build
+}
+package() { DESTDIR="$PKG" ninja -C build install; }

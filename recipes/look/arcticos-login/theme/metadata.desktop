@@ -1,0 +1,15 @@
+[SddmGreeterTheme]
+Name=ArcticOS
+Description=ArcticOS login screen "Glacier Glass": Mount Rainier above the clouds, a frosted glass card
+Author=ArcticOS
+Copyright=(c) 2026 ArcticOS; photo (c) Timothy A. Gonsalves, CC BY-SA 4.0
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1
+Website=https://github.com/breadisthebestfr-cell/arcticos-packages
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Theme-Id=arcticos
+Theme-API=2.0
+QtVersion=6

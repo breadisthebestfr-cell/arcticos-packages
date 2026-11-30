@@ -1,0 +1,38 @@
+# BLFS 13.1 "Building Plasma" (plasma-nm), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma-nm
+version=6.8.3
+release=1
+description="Network (Wi-Fi, Ethernet, VPN) applet and settings"
+url=https://invent.kde.org/plasma/plasma-nm
+license="GPL-2.0-or-later AND LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma-nm-$version.tar.xz)
+sha256=(dd5e6e01efde63220110401f713165c77433ad7fb78664e3c94dc36bb4011554)
+depends=(libplasma networkmanager-qt modemmanager-qt NetworkManager kcolorscheme kcompletion kcoreaddons kdbusaddons kio ki18n kjobwidgets knotifications kservice solid kwidgetsaddons kwindowsystem kcmutils kirigami kirigami-addons prison kquickcharts qcoro qtkeychain openssl qtdeclarative)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# ArcticOS: BUILD_OPENCONNECT=OFF: the OpenConnect VPN plugin needs
+# openconnect and QtWebEngine, which ArcticOS doesn't have.
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_OPENCONNECT=OFF \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

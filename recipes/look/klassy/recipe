@@ -1,0 +1,67 @@
+# Klassy (Look track round 2, "frosted"): a window decoration for KWin
+# (the title bar and its buttons), made from Breeze's, with many more
+# settings: see-through blurred title bars, round buttons, button colours,
+# corner radius. arcticos-look sets it up the way the approved designs draw
+# window title bars (/etc/xdg/klassy/klassyrc). Not in BLFS.
+# Upstream: https://github.com/paulmcauley/klassy (v6.7.3, 2026-09-18,
+# newest stable; it needs Plasma 6.6 or newer, ArcticOS has 6.8.3). Klassy
+# doesn't publish release files: the pin is the SHA-256 of the tag's
+# GitHub archive.
+# ArcticOS:
+# - Qt 6 only (BUILD_QT5=OFF: ArcticOS has no Qt 5), tests off
+# - Klassy's own "whole desktop" extras are left out: its 4 global themes
+#   (look-and-feel), its panel layouts (layout-templates) and its 2 Plasma
+#   styles (desktoptheme). The approved Settings design lists only
+#   ArcticOS, Breeze and Breeze Dark as global themes, and ArcticOS has its
+#   own Plasma style. Kept: the decoration, its settings app and presets,
+#   the Klassy app style.
+# - release 2 (owner, 2026-11-30: only ArcticOS's own look in the lists):
+#   its 4 colour schemes (Klassy Light/Dark, Opal Fruits Light/Dark) and its
+#   2 icon themes (klassy, klassy-dark: System Settings listed them next to
+#   Papirus; the title bar buttons don't use them, ButtonIconStyle=StyleKite
+#   draws them) are left out too.
+name=klassy
+version=6.7.3
+release=2
+description="Klassy: KWin window decoration (frosted title bars, round buttons)"
+url=https://github.com/paulmcauley/klassy
+license="GPL-2.0-or-later"
+groups=(look)
+source=(klassy-$version.tar.gz::https://github.com/paulmcauley/klassy/archive/refs/tags/v$version.tar.gz)
+sha256=(a3e9b96723cda1b3c46d6f456d495e5e34d051940e6f71aa9a345e8fb850e1fb)
+depends=(kdecoration kcolorscheme kconfig kcoreaddons kguiaddons ki18n kiconthemes kwindowsystem
+         kcmutils frameworkintegration qtdeclarative qtsvg)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # ArcticOS: leave out Klassy's global themes, panel layouts and Plasma styles
+  local s=$PKG/usr/share t
+  for t in "$s"/plasma/look-and-feel/org.kde.klassy*.desktop \
+           "$s"/plasma/layout-templates/org.kde.klassy* \
+           "$s"/plasma/desktoptheme/klassy* \
+           "$s"/color-schemes/Klassy*.colors "$s"/color-schemes/OpalFruits*.colors \
+           "$s"/icons/klassy "$s"/icons/klassy-dark; do
+    [[ -e $t ]] && rm -r -- "$t"
+  done
+  [[ -z $(find "$s"/plasma -mindepth 2 -maxdepth 2 -iname '*klassy*' 2>/dev/null) ]]
+  [[ -z $(find "$s"/color-schemes -name '*.colors' 2>/dev/null) ]]
+  find "$s"/plasma "$s"/color-schemes -depth -type d -empty -delete 2>/dev/null || true
+  # the decoration KWin loads
+  test -f "$PKG"/usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.klassy.so
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

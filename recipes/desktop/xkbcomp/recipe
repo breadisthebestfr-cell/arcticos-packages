@@ -1,0 +1,20 @@
+# BLFS 13.1: xkbcomp (Xorg application; Xwayland runs it to load keyboard layouts)
+name=xkbcomp
+version=1.5.0
+release=1
+description="X keyboard description compiler"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/app/xkbcomp-$version.tar.xz)
+sha256=(2ac31f26600776db6d9cd79b3fcd272263faebac7eb85fb2f33c7141b8486060)
+md5=(b8128ff6816897bd385ca437cd2886ee)
+depends=(glibc libX11 libxkbfile)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

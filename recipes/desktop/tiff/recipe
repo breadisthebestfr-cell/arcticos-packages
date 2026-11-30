@@ -1,0 +1,27 @@
+# BLFS 13.1: libtiff (TIFF images)
+name=tiff
+version=4.7.2
+release=1
+description="TIFF image library and tools"
+url=https://libtiff.gitlab.io/libtiff/
+license="libtiff"
+groups=(desktop)
+source=(https://download.osgeo.org/libtiff/tiff-$version.tar.gz)
+sha256=(672bd7d10aee4606171afb864f3570b83340f6a33e2c186dc0512f7145ffdf6a)
+md5=(a2a65ea450b8f469c667128848ffebfc)
+depends=(glibc gcc zlib xz zstd libjpeg-turbo libwebp)
+makedepends=(cmake ninja)
+
+build() {
+  mkdir -p tiff-build
+  cd       tiff-build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -W no-author -G Ninja ..
+  ninja
+}
+package() {
+  cd tiff-build
+  DESTDIR="$PKG" ninja install
+  mv -v "$PKG"/usr/share/doc/tiff{,-$version}
+}

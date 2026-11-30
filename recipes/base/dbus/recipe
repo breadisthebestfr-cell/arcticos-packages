@@ -1,0 +1,37 @@
+# MLFS 13.1, 8.79 D-Bus
+name=dbus
+version=1.16.2
+release=1
+description="D-Bus message bus (64 + 32-bit library)"
+license="AFL-2.1 OR GPL-2.0-or-later"
+groups=(base)
+source=(https://dbus.freedesktop.org/releases/dbus/dbus-$version.tar.xz)
+sha256=(0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2)
+depends=(glibc expat systemd)
+
+makedepends=(meson ninja)
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release --wrap-mode=nofallback ..
+  ninja
+}
+check() { cd build; ninja test; }
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  mkdir -p "$PKG"/var/lib/dbus
+  ln -sfv /etc/machine-id "$PKG"/var/lib/dbus
+  rm -rf ./*
+  meson setup --prefix=/usr          \
+              --buildtype=release    \
+              --cross-file=lib32     \
+              --wrap-mode=nofallback \
+              ..
+  ninja
+  DESTDIR=$(pwd)/destdir ninja install
+  mkdir -pv "$PKG"/usr/lib32/pkgconfig
+  cp -av $(pwd)/destdir/usr/lib32/libdbus-1.so* "$PKG"/usr/lib32/
+  cp -av $(pwd)/destdir/usr/lib32/dbus-1.0 "$PKG"/usr/lib32/
+  cp -v  $(pwd)/destdir/usr/lib32/pkgconfig/dbus-1.pc "$PKG"/usr/lib32/pkgconfig/
+}

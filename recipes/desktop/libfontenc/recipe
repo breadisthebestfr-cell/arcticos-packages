@@ -1,0 +1,21 @@
+# BLFS 13.1: libfontenc (Xorg library, 64-bit; Xwayland, Qt or KWin need it)
+name=libfontenc
+version=1.1.9
+release=1
+description="X font encoding library"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libfontenc-$version.tar.xz)
+sha256=(9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2)
+md5=(3cba344d6b351cf308114865afa0d91e)
+depends=(glibc zlib xorgproto)
+
+build() {
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+              --disable-static --docdir=/usr/share/doc/libfontenc-$version
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

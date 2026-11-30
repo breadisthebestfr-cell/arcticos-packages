@@ -1,0 +1,24 @@
+# BLFS 13.1: libepoxy (OpenGL function loader; KWin and Xwayland need it)
+name=libepoxy
+version=1.5.10
+release=1
+description="OpenGL function pointer management library"
+url=https://github.com/anholt/libepoxy
+license="MIT"
+groups=(desktop)
+source=(https://download.gnome.org/sources/libepoxy/${version%.*}/libepoxy-$version.tar.xz)
+sha256=(072cda4b59dd098bba8c2363a6247299db1fa89411dc221c8b81b8ee8192e623)
+md5=(10c635557904aed5239a4885a7c4efb7)
+depends=(glibc mesa libglvnd libX11)
+makedepends=(meson ninja python)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

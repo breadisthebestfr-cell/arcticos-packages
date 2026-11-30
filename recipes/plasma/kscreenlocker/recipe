@@ -1,0 +1,77 @@
+# BLFS 13.1 "Building Plasma" (kscreenlocker), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=kscreenlocker
+version=6.8.3
+release=1
+description="Plasma's lock screen"
+url=https://invent.kde.org/plasma/kscreenlocker
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/kscreenlocker-$version.tar.xz)
+sha256=(03c61481bb8934c6beaf8f8dd986d2679c0f59f8336e548d85f0872b767edf01)
+depends=(libplasma layer-shell-qt libkscreen kcrash kglobalaccel ki18n kidletime kcmutils kio knotifications solid ksvg kwindowsystem kxmlgui linux-pam systemd)
+makedepends=(cmake extra-cmake-modules qttools)
+
+# ArcticOS: the PAM files are the book's "Linux PAM Configuration" for
+# Plasma (kde = lock screen password check, kde-np, kscreensaver).
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  install -vdm755 "$PKG"/etc/pam.d
+  cat > "$PKG"/etc/pam.d/kde << "END"
+# Begin /etc/pam.d/kde
+
+auth     requisite      pam_nologin.so
+auth     required       pam_env.so
+
+auth     required       pam_succeed_if.so uid >= 1000 quiet
+auth     include        system-auth
+
+account  include        system-account
+password include        system-password
+session  include        system-session
+
+# End /etc/pam.d/kde
+END
+  cat > "$PKG"/etc/pam.d/kde-np << "END"
+# Begin /etc/pam.d/kde-np
+
+auth     requisite      pam_nologin.so
+auth     required       pam_env.so
+
+auth     required       pam_succeed_if.so uid >= 1000 quiet
+auth     required       pam_permit.so
+
+account  include        system-account
+password include        system-password
+session  include        system-session
+
+# End /etc/pam.d/kde-np
+END
+  cat > "$PKG"/etc/pam.d/kscreensaver << "END"
+# Begin /etc/pam.d/kscreensaver
+
+auth    include system-auth
+account include system-account
+
+# End /etc/pam.d/kscreensaver
+END
+  chmod 644 "$PKG"/etc/pam.d/{kde,kde-np,kscreensaver}
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

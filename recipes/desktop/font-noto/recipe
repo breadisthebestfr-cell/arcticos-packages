@@ -1,0 +1,28 @@
+# ArcticOS: Noto Sans, Noto Serif and Noto Sans Mono (Google's Noto fonts,
+# Latin/Greek/Cyrillic). Web pages ask for "sans-serif"/"serif" fonts and
+# many characters Inter doesn't have; Noto covers them. Hinted TTFs in the
+# normal width only (the condensed widths would triple the size).
+name=font-noto
+version=2.015
+release=1
+description="Noto Sans, Serif and Sans Mono fonts"
+url=https://notofonts.github.io
+license="OFL-1.1"
+groups=(desktop)
+source=(https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v$version/NotoSans-v$version.zip
+        https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSerif-v2.015/NotoSerif-v2.015.zip
+        https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSansMono-v2.014/NotoSansMono-v2.014.zip)
+sha256=(0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5 0e9a43c8a4b94ac76f55069ed1d7385bbcaf6b99527a94deb5619e032b7e76c1 090cf6c5e03f337a755630ca888b1fef463e64ae7b33ee134e9309c05f978732)
+depends=(fontconfig)
+
+package() {
+  local d="$PKG"/usr/share/fonts/noto
+  install -vdm755 "$d" "$PKG"/usr/share/licenses/font-noto
+  for z in NotoSerif-v2.015.zip NotoSansMono-v2.014.zip; do
+    python3 -m zipfile -e "$SRCDIR/$z" "$SRCDIR/${z%.zip}"
+  done
+  find . "$SRCDIR"/NotoSerif-v2.015 "$SRCDIR"/NotoSansMono-v2.014 \
+       -path '*/hinted/ttf/*' -name 'Noto*.ttf' -not -name '*Condensed*' -exec install -m644 {} "$d"/ \;
+  ls "$d"/NotoSans-Regular.ttf "$d"/NotoSerif-Regular.ttf "$d"/NotoSansMono-Regular.ttf > /dev/null
+  install -vm644 "$(find . -name 'OFL.txt' | head -1)" "$PKG"/usr/share/licenses/font-noto/
+}

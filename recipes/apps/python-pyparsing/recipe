@@ -1,0 +1,20 @@
+# BLFS 13.1 "Python Modules": pyparsing. Flatpak's build uses it (its D-Bus
+# code generator); nothing needs it at run time.
+name=python-pyparsing
+version=3.3.2
+release=1
+description="Python module for writing parsers (Flatpak's build needs it)"
+url=https://github.com/pyparsing/pyparsing
+license="MIT"
+groups=(apps)
+source=(https://files.pythonhosted.org/packages/source/p/pyparsing/pyparsing-$version.tar.gz)
+sha256=(c777f4d763f140633dcb6d8a3eda953bf7a214dc4eff598413c070bcdc117cbc)
+md5=(ca3bea68cd1a84584b68cd7bed679464)
+depends=(python)
+makedepends=(flit-core)
+
+build() { pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD; }
+package() {
+  pip3 install --no-index --find-links dist --no-deps --ignore-installed \
+               --root="$PKG" --no-warn-script-location pyparsing
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=ArcticOS game overlay: write the user's MangoHud settings
+Documentation=man:mangohud(1)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/arcticos-overlay prepare
+
+[Install]
+WantedBy=default.target

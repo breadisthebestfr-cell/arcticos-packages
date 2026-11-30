@@ -1,0 +1,28 @@
+# MLFS 13.1, 8.41 Libtool
+name=libtool
+version=2.6.2
+release=1
+description="GNU library build helper and libltdl (64 + 32-bit)"
+license="GPL-2.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/libtool/libtool-$version.tar.xz)
+sha256=(2ef1067c16c97db930fd740cc9bc3d3ba9a583804ae5ac42cc3e8719e49e191e)
+depends=(glibc bash)
+
+build() {
+  ./configure --prefix=/usr
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  rm -fv "$PKG"/usr/lib/libltdl.a
+  make distclean
+  CC="gcc -m32" ./configure    \
+      --host=i686-pc-linux-gnu \
+      --prefix=/usr            \
+      --libdir=/usr/lib32
+  make
+  make DESTDIR=$PWD/DESTDIR install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

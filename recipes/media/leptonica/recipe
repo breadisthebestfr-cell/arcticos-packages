@@ -1,0 +1,22 @@
+# BLFS 13.1: leptonica (image processing library that tesseract uses).
+name=leptonica
+version=1.87.0
+release=1
+description="Image processing and analysis library"
+url=http://www.leptonica.org
+license="BSD-2-Clause"
+groups=(media)
+source=(https://github.com/DanBloomberg/leptonica/releases/download/$version/leptonica-$version.tar.gz)
+sha256=(c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7)
+md5=(d523d2c883b71850a46af2517d8915bf)
+depends=(glibc libjpeg-turbo libpng libwebp tiff openjpeg zlib)
+makedepends=(autoconf automake libtool pkgconf)
+
+build() {
+  ./autogen.sh
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,40 @@
+# BLFS 13.1: Exiv2 (photo metadata: camera, date, GPS; Gwenview needs it and
+# Dolphin's info panel uses it through kfilemetadata)
+name=exiv2
+version=0.28.8
+release=1
+description="Image metadata (Exif, IPTC, XMP) library and tool"
+url=https://exiv2.org
+license="GPL-2.0-or-later"
+groups=(media)
+source=(https://github.com/Exiv2/exiv2/archive/v$version/exiv2-$version.tar.gz)
+sha256=(ea51b0609f58a9afa063b60daa1539948b62247721e154f4fff0ad3aec9f9756)
+md5=(3f3b2d9c3e73880ea8e6bd78c67ea56a)
+depends=(glibc gcc expat zlib inih)
+makedepends=(cmake ninja)
+
+# ArcticOS: no cURL (only for reading pictures straight from web addresses;
+# no KDE app uses that) and no Brotli (not in ArcticOS; only for a rare
+# compressed metadata box in JPEG XL files).
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr   \
+        -D CMAKE_BUILD_TYPE=Release    \
+        -D EXIV2_ENABLE_VIDEO=yes      \
+        -D EXIV2_ENABLE_WEBREADY=yes   \
+        -D EXIV2_ENABLE_CURL=no        \
+        -D EXIV2_ENABLE_BROTLI=no      \
+        -D EXIV2_BUILD_SAMPLES=no      \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON \
+        -G Ninja ..
+  ninja
+}
+check() {
+  cd build
+  ninja test
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

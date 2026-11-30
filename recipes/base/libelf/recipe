@@ -1,0 +1,37 @@
+# MLFS 13.1, 8.51 Libelf
+name=libelf
+version=0.195
+release=1
+description="ELF object file access library (from elfutils, 64 + 32-bit)"
+license="LGPL-3.0-or-later OR GPL-2.0-or-later"
+groups=(base)
+source=(https://sourceware.org/ftp/elfutils/$version/elfutils-$version.tar.bz2)
+sha256=(37629fdf7f1f3dc2818e138fca2b8094177d6c2d0f701d3bb650a561218dc026)
+depends=(glibc zlib bzip2 xz zstd)
+
+build() {
+  ./configure --prefix=/usr        \
+              --disable-debuginfod \
+              --enable-libdebuginfod=dummy
+  make -C lib
+  make -C libelf
+}
+check() { make -k check; }
+package() {
+  make -C libelf DESTDIR="$PKG" install
+  install -vDm644 config/libelf.pc "$PKG"/usr/lib/pkgconfig/libelf.pc
+  rm "$PKG"/usr/lib/libelf.a
+  make distclean
+  CC="gcc -m32" CXX="g++ -m32"         \
+  ./configure --prefix=/usr            \
+              --libdir=/usr/lib32      \
+              --host=i686-pc-linux-gnu \
+              --disable-debuginfod     \
+              --enable-libdebuginfod=dummy
+  make -C lib
+  make -C libelf
+  make DESTDIR=$PWD/DESTDIR -C libelf install
+  install -vDm644 config/libelf.pc DESTDIR/usr/lib32/pkgconfig/libelf.pc
+  rm -vf DESTDIR/usr/lib32/libelf.a
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

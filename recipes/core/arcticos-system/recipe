@@ -1,0 +1,25 @@
+# ArcticOS system settings that aren't part of any upstream package.
+# Release 2 (B8d): NetworkManager manages the network now, so the
+# systemd-networkd stopgap (.network file) is gone; B8d's stage turns
+# systemd-networkd off. DNS still goes through systemd-resolved.
+# The system language is English (owner's choice, 2026-11-26).
+# Release 3 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-system
+version=1
+release=3
+description="ArcticOS base settings: hostname, DNS, system language"
+license="GPL-3.0-or-later"
+groups=(core)
+source=()
+sha256=()
+depends=(systemd glibc)
+
+package() {
+  install -d "$PKG"/etc
+  echo arcticos > "$PKG"/etc/hostname
+  # DNS goes through systemd-resolved's local stub
+  ln -s ../run/systemd/resolve/stub-resolv.conf "$PKG"/etc/resolv.conf
+  # System language: US English, UTF-8 (made by glibc's localedef in B3)
+  echo LANG=en_US.UTF-8 > "$PKG"/etc/locale.conf
+}

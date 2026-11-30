@@ -1,0 +1,24 @@
+# BLFS 13.1: Pixman (low-level pixel drawing; Xwayland needs it)
+name=pixman
+version=0.46.4
+release=1
+description="Pixel manipulation library"
+url=https://www.pixman.org
+license="MIT"
+groups=(desktop)
+source=(https://www.cairographics.org/releases/pixman-$version.tar.gz)
+sha256=(d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c)
+md5=(c08173c8e1d2cc79428d931c13ffda59)
+depends=(glibc)
+makedepends=(meson ninja)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

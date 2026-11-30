@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "ArcticOS" } ],
+        "Category": "",
+        "Description": "ArcticOS: a frosted top bar with 12 px corners and a frosted floating dock with 16 px corners; everything else from Breeze",
+        "EnabledByDefault": true,
+        "Id": "arcticos",
+        "License": "GPL-3.0-or-later",
+        "Name": "ArcticOS",
+        "Version": "1"
+    },
+    "X-Plasma-API": "5.0"
+}

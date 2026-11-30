@@ -1,0 +1,25 @@
+# BLFS 13.1: libdmtx (Data Matrix barcodes; KDE's Prison framework uses it)
+name=libdmtx
+version=0.7.8
+release=1
+description="Data Matrix 2D barcode library"
+url=https://github.com/dmtx/libdmtx
+license="BSD-2-Clause"
+groups=(desktop)
+source=(https://github.com/dmtx/libdmtx/archive/v$version/libdmtx-$version.tar.gz)
+sha256=(2394bf1d1d693a5a4ca3cfcc1bb28a4d878bdb831ea9ca8f3d5c995d274bdc39)
+md5=(2b4329190b65e2f8b23e4a329ec7d792)
+depends=(glibc)
+makedepends=(cmake)
+
+build() {
+  sed -i 's/3.5/3.10/' CMakeLists.txt
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

@@ -1,0 +1,21 @@
+# BLFS 13.1: libgcrypt (encryption library; KWallet keeps passwords with it)
+name=libgcrypt
+version=1.12.2
+release=1
+description="General purpose cryptographic library"
+url=https://www.gnupg.org
+license="LGPL-2.1-or-later"
+groups=(desktop)
+source=(https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-$version.tar.bz2)
+sha256=(7ce33c2492221a0436f96a8500215e9f3e3dcb5fd26a757cd415e7a843babd5e)
+md5=(4e98430cfc16d842a7231026c32418da)
+depends=(glibc libgpg-error)
+
+# ArcticOS: no HTML/text manual (the book's optional doc steps)
+build() {
+  ./configure --prefix=/usr
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

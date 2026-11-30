@@ -1,0 +1,32 @@
+# BLFS 13.1: kquickimageeditor (the image editor inside Spectacle).
+# ArcticOS: newest release 0.7.0.1 (the book has 0.6.2.1, from GitHub).
+# 0.7 needs Google's Highway SIMD library (highway) instead of OpenCV.
+name=kquickimageeditor
+version=0.7.0.1
+release=1
+description="Image editing widgets for QML (crop, rotate, annotate); used by Spectacle"
+url=https://invent.kde.org/libraries/kquickimageeditor
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/kquickimageeditor/kquickimageeditor-$version.tar.xz)
+sha256=(b65f32c44bd126cea5e1b5a6eb7cb0eb517277cb8de06675fa6be624b7da381a)
+depends=(kconfig ki18n qtdeclarative qtshadertools highway)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,54 @@
+# BLFS 13.1: sudo (run one command as root; members of the wheel group may)
+name=sudo
+version=1.9.17p2
+release=1
+description="Run commands as another user (root) with your own password"
+url=https://www.sudo.ws
+license="ISC"
+groups=(desktop)
+source=(https://www.sudo.ws/dist/sudo-$version.tar.gz)
+sha256=(4a38a1ab3adb1199257edc2a7c4a2bd714665eb605b04368843b06dada2cfcfb)
+md5=(dcbf46f739ae06b076e1a11cbb271a10)
+depends=(glibc linux-pam openssl zlib)
+
+prepare() {
+  sed -e 's/\([->.a-zA-Z_]*\)->length/ASN1_STRING_length(\1)/' \
+      -i lib/iolog/hostcheck.c
+}
+build() {
+  ./configure --prefix=/usr         \
+              --libexecdir=/usr/lib \
+              --with-secure-path    \
+              --with-env-editor     \
+              --docdir=/usr/share/doc/sudo-$version \
+              --with-passprompt="[sudo] password for %p: "
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -vdm750 "$PKG"/etc/sudoers.d
+  cat > "$PKG"/etc/sudoers.d/00-sudo << "END"
+Defaults secure_path="/usr/sbin:/usr/bin"
+%wheel ALL=(ALL) ALL
+END
+  chmod 440 "$PKG"/etc/sudoers.d/00-sudo
+  install -vdm755 "$PKG"/etc/pam.d
+  cat > "$PKG"/etc/pam.d/sudo << "END"
+# Begin /etc/pam.d/sudo
+
+# include the default auth settings
+auth      include     system-auth
+
+# include the default account settings
+account   include     system-account
+
+# Set default environment variables for the service user
+session   required    pam_env.so
+
+# include system session defaults
+session   include     system-session
+
+# End /etc/pam.d/sudo
+END
+  chmod 644 "$PKG"/etc/pam.d/sudo
+}

@@ -1,0 +1,30 @@
+# BLFS 13.1: Phonon (KDE's old multimedia API). Same version as the book.
+# ArcticOS: built without a backend. The book wants phonon-backend-vlc, but
+# ArcticOS has no VLC, and no Plasma 6.8.3 package uses Phonon; it's only
+# here for older KDE apps. Without a backend Phonon simply plays nothing.
+name=phonon
+version=4.12.0
+release=1
+description="KDE multimedia API (no playback backend installed)"
+url=https://invent.kde.org/libraries/phonon
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/phonon/$version/phonon-$version.tar.xz)
+sha256=(3287ffe0fbcc2d4aa1363f9e15747302d0b080090fe76e5f211d809ecb43f39a)
+md5=(e80e9c73967080016bdb3c0ee514ceab)
+depends=(qtbase qt5compat glib pulseaudio)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D PHONON_BUILD_QT5=OFF      \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

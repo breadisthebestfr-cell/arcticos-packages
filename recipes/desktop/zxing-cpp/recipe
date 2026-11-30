@@ -1,0 +1,28 @@
+# BLFS 13.1: zxing-cpp (reads and makes barcodes; KDE's Prison and Spectacle)
+name=zxing-cpp
+version=3.1.1
+release=1
+description="Barcode reading and generating library"
+url=https://github.com/zxing-cpp/zxing-cpp
+license="Apache-2.0"
+groups=(desktop)
+source=(https://github.com/zxing-cpp/zxing-cpp/releases/download/v$version/zxing-cpp-$version.tar.gz)
+sha256=(c3c02c29c0b519de7bd4e25b376e606e87f0761befd1282815642a2246613d14)
+md5=(40092c87b4a87b2f46a54d1371866966)
+depends=(glibc gcc)
+makedepends=(cmake)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D ZXING_C_API=OFF           \
+        -D ZXING_EXAMPLES=OFF        \
+        -D ZXING_WRITERS=BOTH        \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

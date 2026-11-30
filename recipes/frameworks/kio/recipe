@@ -1,0 +1,34 @@
+# BLFS 13.1 "KDE Frameworks" (kio), version 6.32.0. Built like the book's
+# loop over all frameworks, one recipe each. ArcticOS: installed in /usr
+# (KF6_PREFIX=/usr, the book's first choice), so with Qt in /usr no extra
+# profile settings are needed.
+name=kio
+version=6.32.0
+release=1
+description="File access (local, network, trash, ...)"
+url=https://develop.kde.org/products/frameworks/
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/frameworks/${version%.*}/kio-$version.tar.xz)
+sha256=(d16d302a3db7a140703082f0a9a7c7127a5bff795c497f2ae7f8cbb53b100b59)
+depends=(kauth kbookmarks kcompletion kconfigwidgets kcrash kdbusaddons kguiaddons kiconthemes kitemviews kjobwidgets kservice kwallet kwindowsystem solid kded kdoctools acl util-linux)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -D BUILD_PYTHON_BINDINGS=OFF        \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

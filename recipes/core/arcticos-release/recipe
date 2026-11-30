@@ -1,0 +1,30 @@
+# ArcticOS identity: /usr/lib/os-release (+ the /etc/os-release link).
+# Was written by the systemd step in B3 (the book's placeholder).
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-release
+version=rolling
+release=2
+description="ArcticOS release information (os-release)"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(COPYING NOTICE)
+sha256=(SKIP SKIP)
+
+package() {
+  install -d "$PKG"/usr/lib "$PKG"/etc
+  cat > "$PKG"/usr/lib/os-release << "EOF2"
+NAME="ArcticOS"
+ID=arcticos
+PRETTY_NAME="ArcticOS (Rolling)"
+VERSION_ID=rolling
+BUILD_ID=mlfs-13.1-base
+ANSI_COLOR="38;2;58;154;217"
+LOGO=arcticos-logo
+EOF2
+  ln -s ../usr/lib/os-release "$PKG"/etc/os-release
+  # ArcticOS's copyright, licence and the name & logo rule (release 2)
+  install -Dm644 "$SRCDIR"/COPYING "$PKG"/usr/share/licenses/arcticos/COPYING
+  install -Dm644 "$SRCDIR"/NOTICE  "$PKG"/usr/share/licenses/arcticos/NOTICE
+  grep -q 'GNU GENERAL PUBLIC LICENSE' "$PKG"/usr/share/licenses/arcticos/COPYING
+}

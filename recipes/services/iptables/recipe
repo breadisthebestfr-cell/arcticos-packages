@@ -1,0 +1,23 @@
+# BLFS 13.1: iptables (Linux firewall tool; NetworkManager uses it for
+# "shared" connections, e.g. a Wi-Fi hotspot). No firewall rules are set up.
+name=iptables
+version=1.8.13
+release=1
+description="Linux kernel packet filter administration tools"
+url=https://www.netfilter.org/projects/iptables/
+license="GPL-2.0-or-later"
+groups=(services)
+source=(https://www.netfilter.org/projects/iptables/files/iptables-$version.tar.xz)
+sha256=(1afcd33da9e8f913ace6a2126788162e207e26f5d5e29c6573c0e581ffc58b99)
+md5=(81b5edf500e2672bfbc744581ff7dc3e)
+depends=(glibc)
+
+build() {
+  ./configure --prefix=/usr      \
+              --disable-nftables \
+              --enable-libipq
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

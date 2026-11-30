@@ -1,0 +1,20 @@
+# MLFS 13.1, 8.68 IPRoute2
+name=iproute2
+version=7.1.0
+release=1
+description="Network configuration tools (ip, ss)"
+license="GPL-2.0-or-later"
+groups=(base)
+source=(https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-$version.tar.xz)
+sha256=(fd9fa1b95809417157ca83dd72957e3261bdbce896353cb936f80af0b33a4b5c)
+depends=(glibc libelf libcap)
+
+prepare() {
+  sed -i /ARPD/d Makefile
+  rm -fv man/man8/arpd.8
+}
+build() { make NETNS_RUN_DIR=/run/netns; }
+package() {
+  make SBINDIR=/usr/sbin DESTDIR="$PKG" install
+  install -vDm644 COPYING README* -t "$PKG"/usr/share/doc/iproute2-$version
+}

@@ -1,0 +1,32 @@
+# BLFS 13.1: libavif (AVIF pictures, common on websites; kimageformats uses it
+# so Gwenview, Dolphin thumbnails and every KDE app can open them)
+name=libavif
+version=1.4.2
+release=1
+description="AVIF image library"
+url=https://github.com/AOMediaCodec/libavif
+license="BSD-2-Clause"
+groups=(media)
+source=(https://github.com/AOMediaCodec/libavif/archive/v$version/libavif-$version.tar.gz)
+sha256=(2b645287340ba5a631d268b551dc2d72bd73ac33335962dd36dcdb6d8366921d)
+md5=(10007cf6a4d1cb7304146161e5ebf4da)
+depends=(glibc dav1d svt-av1 libaom)
+makedepends=(cmake ninja)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D AVIF_CODEC_AOM=SYSTEM     \
+        -D AVIF_CODEC_DAV1D=SYSTEM   \
+        -D AVIF_CODEC_SVT=SYSTEM     \
+        -D AVIF_BUILD_GDK_PIXBUF=OFF \
+        -D AVIF_LIBYUV=OFF           \
+        -G Ninja ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

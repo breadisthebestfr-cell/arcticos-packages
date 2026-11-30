@@ -1,0 +1,38 @@
+# BLFS 13.1: power-profiles-daemon (the Power Saver / Balanced / Performance
+# switch in Plasma's battery & brightness applet)
+name=power-profiles-daemon
+version=0.30
+release=1
+description="D-Bus service for switching power profiles"
+url=https://gitlab.freedesktop.org/upower/power-profiles-daemon
+license="GPL-3.0-or-later"
+groups=(services)
+source=(https://gitlab.freedesktop.org/upower/power-profiles-daemon/-/archive/$version/power-profiles-daemon-$version.tar.gz)
+sha256=(90f2c95024861d9f4062abedd514084939224e7a49edd468f001af7260ec8e6c)
+md5=(b72dbed7159cbeff972e9a20ddcc7388)
+depends=(glib polkit upower libgudev systemd)
+makedepends=(meson ninja python)
+
+# ArcticOS: PyGObject isn't in ArcticOS (it needs GObject introspection), so
+# the "powerprofilesctl" command-line tool (a Python script) won't run. The
+# daemon itself is C, and Plasma talks to it over D-Bus.
+build() {
+  mkdir build
+  cd    build
+  meson setup                \
+        --prefix=/usr        \
+        --buildtype=release  \
+        -D gtk_doc=false     \
+        -D tests=false       \
+        ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  # = systemctl enable power-profiles-daemon
+  test -f "$PKG"/usr/lib/systemd/system/power-profiles-daemon.service
+  install -d "$PKG"/etc/systemd/system/graphical.target.wants
+  ln -s /usr/lib/systemd/system/power-profiles-daemon.service \
+        "$PKG"/etc/systemd/system/graphical.target.wants/power-profiles-daemon.service
+}

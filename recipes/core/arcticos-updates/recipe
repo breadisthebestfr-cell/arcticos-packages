@@ -1,0 +1,50 @@
+# ArcticOS (updates, owner's choices 2026-11-30): the update notifier, as in
+# the approved design board "Update notifier".
+# - frost-check.timer: 5 minutes after starting the PC and once a day,
+#   'frost check' downloads the signed package list and writes
+#   /var/lib/frost/updates.json. It never installs anything.
+# - the tray widget org.arcticos.updates (Plasma): a pulsing dot when updates
+#   are ready; the popup lists them in plain words with Security / Gaming /
+#   Restart tags; Update now / Tonight / Later. "Later" hides it until the
+#   list changes; nothing is ever installed by itself and nothing nags.
+#   Afterwards "ArcticOS updated" with Restart and Undo update.
+# - frost-apply (/usr/libexec/arcticos): what the buttons run as root through
+#   pkexec; polkit asks for an administrator's password every time
+#   (org.arcticos.frost.update, auth_admin). "Tonight" = a one-off timer at
+#   03:00 (only if the PC is on; cancel from the popup). Undo = the snapshot
+#   taken just before the update (frost rollback), then a restart.
+# Not part of any upstream package. GPL-3.0-or-later.
+# Release 2 (2026-11-30, owner): licence GPL-3.0-or-later (was MIT); copyright
+# and the name & logo rule: /usr/share/licenses/arcticos/NOTICE.
+name=arcticos-updates
+version=1
+release=2
+description="ArcticOS update notifier: daily check, tray icon, Update now / Tonight / Later, undo"
+license="GPL-3.0-or-later"
+groups=(core)
+source=(frost-apply org.arcticos.frost.policy frost-check.service frost-check.timer
+        arcticos-updates.notifyrc plasmoid::plasmoid)
+sha256=(SKIP SKIP SKIP SKIP SKIP SKIP)
+depends=('frost>=0.2.0' python polkit systemd plasma-workspace knotifications libplasma
+         plasma5support polkit-kde-agent-1 util-linux)
+
+package() {
+  local s=$SRCDIR
+  install -Dm755 "$s"/frost-apply "$PKG"/usr/libexec/arcticos/frost-apply
+  install -Dm644 "$s"/org.arcticos.frost.policy "$PKG"/usr/share/polkit-1/actions/org.arcticos.frost.policy
+  install -Dm644 "$s"/frost-check.service "$PKG"/usr/lib/systemd/system/frost-check.service
+  install -Dm644 "$s"/frost-check.timer   "$PKG"/usr/lib/systemd/system/frost-check.timer
+  install -d "$PKG"/etc/systemd/system/timers.target.wants
+  ln -s /usr/lib/systemd/system/frost-check.timer "$PKG"/etc/systemd/system/timers.target.wants/frost-check.timer
+  install -Dm644 "$s"/arcticos-updates.notifyrc "$PKG"/usr/share/knotifications6/arcticos-updates.notifyrc
+  local p=$PKG/usr/share/plasma/plasmoids/org.arcticos.updates
+  install -d "$p"
+  cp -r "$s"/plasmoid/. "$p"/
+  find "$p" -type d -exec chmod 755 {} + ; find "$p" -type f -exec chmod 644 {} +
+  # checks: the widget's description, the polkit rule, the helper's syntax
+  python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["KPlugin"]["Id"]=="org.arcticos.updates" and d["X-Plasma-NotificationArea"]=="true"' "$p"/metadata.json
+  python3 -I -c 'import sys,xml.etree.ElementTree as E; a=E.parse(sys.argv[1]).find("action"); assert a.find("defaults/allow_active").text=="auth_admin"' \
+    "$PKG"/usr/share/polkit-1/actions/org.arcticos.frost.policy
+  python3 -I -m py_compile "$PKG"/usr/libexec/arcticos/frost-apply
+  find "$PKG" -name __pycache__ -prune -exec rm -r {} +
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Delete the old system left behind by 'frost rollback'
+Documentation=man:frost(8)
+ConditionPathIsMountPoint=/.snapshots
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/frost rollback --cleanup
+
+[Install]
+WantedBy=multi-user.target

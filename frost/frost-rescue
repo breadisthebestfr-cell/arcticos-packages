@@ -1,0 +1,33 @@
+#!/bin/sh
+# frost-rescue: install or inspect a .frost package WITHOUT Python.
+# For when frost itself is broken. POSIX sh + tar + zstd only.
+#
+#   frost-rescue info    <pkg.frost>          show .FROSTINFO
+#   frost-rescue files   <pkg.frost>          list the files inside
+#   frost-rescue install <pkg.frost> [root]   unpack over the system (default /)
+#
+# 'install' does NOT check signatures, dependencies or conflicts, and it
+# doesn't update the frost database. Afterwards, once frost works again,
+# run 'frost install <pkg.frost>' so the database is right.
+set -eu
+
+die() { echo "frost-rescue: $*" >&2; exit 1; }
+[ $# -ge 2 ] || { sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+cmd=$1 pkg=$2 root=${3:-/}
+[ -f "$pkg" ] || die "no such file: $pkg"
+command -v zstd >/dev/null 2>&1 || die "zstd is missing"
+
+case $cmd in
+  info)  zstd -dc "$pkg" | tar -xOf - .FROSTINFO ;;
+  files) zstd -dc "$pkg" | tar -tf - | grep -v '^\.\(FROSTINFO\|FILES\|INSTALL\)$' ;;
+  install)
+    [ "$(id -u)" = 0 ] || die "install needs root"
+    [ -d "$root" ] || die "no such root: $root"
+    echo "Unpacking $pkg into $root (no checks, no database update)"
+    zstd -dc "$pkg" | tar -xpf - --numeric-owner -C "$root" \
+      --exclude=.FROSTINFO --exclude=.FILES --exclude=.INSTALL
+    command -v ldconfig >/dev/null 2>&1 && [ "$root" = / ] && ldconfig || true
+    echo "Done. When frost works again: frost install $pkg"
+    ;;
+  *) die "unknown command: $cmd (info, files, install)" ;;
+esac

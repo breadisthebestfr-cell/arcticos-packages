@@ -1,0 +1,24 @@
+# BLFS 13.1 (sassc page, first part): LibSass (compiles Sass style sheets;
+# sassc uses it to build Breeze's look for GTK programs, breeze-gtk)
+name=libsass
+version=3.6.6
+release=1
+description="C/C++ implementation of the Sass CSS compiler"
+url=https://sass-lang.com/libsass
+license="MIT"
+groups=(services)
+source=(https://github.com/sass/libsass/archive/$version/libsass-$version.tar.gz)
+sha256=(11f0bb3709a4f20285507419d7618f3877a425c0131ea8df40fe6196129df15d)
+md5=(afda97284d75a030cabadf5b9f998a3b)
+depends=(glibc gcc)
+makedepends=(autoconf automake libtool)
+
+# ArcticOS: its own recipe (the book builds it inside sassc's source tree).
+build() {
+  autoreconf -fi
+  ./configure --prefix=/usr --disable-static
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

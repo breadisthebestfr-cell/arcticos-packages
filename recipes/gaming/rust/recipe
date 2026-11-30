@@ -1,0 +1,33 @@
+# ArcticOS (B11 part 3): Rust (rustc + cargo), the compiler LACT is written
+# in. ArcticOS: Rust's own official build of the compiler, not BLFS's
+# "rustc" page, which builds Rust from source: that takes hours, needs
+# 10+ GB and lots of RAM (the 16 GB PC froze on 2026-11-26), and downloads
+# a ready-made Rust to start from anyway. This is the same file rustup
+# installs. Checked when the recipe was written (2026-11-29): its signature
+# (.asc) is good from the Rust release key 108F 6620 5EAE B0AA A8DD 5E1C
+# 85AB 96E6 FA1B E5FE (static.rust-lang.org/rust-key.gpg.ascii), and the
+# pinned SHA-256 matches channel-rust-stable.toml (xz_hash).
+# Only rustc, cargo and the 64-bit standard library are installed (no docs,
+# clippy, rustfmt, rust-analyzer). Rust programs link the system's glibc
+# and libgcc like C programs, so nothing else is needed at run time.
+name=rust
+version=1.100.1
+release=1
+description="Rust compiler and cargo (Rust's official build)"
+url=https://www.rust-lang.org
+license="MIT OR Apache-2.0"
+groups=(gaming)
+source=(https://static.rust-lang.org/dist/2026-11-27/rust-$version-x86_64-unknown-linux-gnu.tar.xz)
+sha256=(cf0d1dc00dbccc0bc63ec0bdb3da8bafe3e969cb3fbfa36dc5e6205467a50fea)
+depends=(glibc gcc zlib curl)
+
+package() {
+  ./install.sh --prefix=/usr --destdir="$PKG" --disable-ldconfig \
+               --components=rustc,cargo,rust-std-x86_64-unknown-linux-gnu
+  # install.sh's own bookkeeping (frost tracks the files instead)
+  rm -fv "$PKG"/usr/lib/rustlib/{install.log,uninstall.sh,manifest-*,components,rust-installer-version}
+  rm -rf "$PKG"/usr/share/doc/{rust,cargo}
+  install -Dm644 LICENSE-MIT "$PKG"/usr/share/licenses/rust/LICENSE-MIT
+  install -Dm644 LICENSE-APACHE "$PKG"/usr/share/licenses/rust/LICENSE-APACHE
+  [[ -x "$PKG"/usr/bin/rustc && -x "$PKG"/usr/bin/cargo ]]
+}

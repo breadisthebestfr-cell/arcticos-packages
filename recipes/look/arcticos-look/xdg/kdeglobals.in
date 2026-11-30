@@ -1,0 +1,21 @@
+[General]
+font=Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter Variable,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[Icons]
+Theme=Papirus
+
+[KDE]
+LookAndFeelPackage=org.arcticos.desktop
+widgetStyle=kvantum
+
+[WM]
+activeFont=Inter Variable,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
+
+# the ArcticOS sound theme (package arcticos-sounds, freedesktop sound theme
+# "arcticos", inherits KDE's "ocean"); without it, KDE falls back to ocean
+[Sounds]
+Theme=arcticos

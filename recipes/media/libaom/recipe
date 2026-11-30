@@ -1,0 +1,32 @@
+# BLFS 13.1: libaom (the reference AV1 encoder/decoder; FFmpeg and libavif use
+# it for AV1 formats the faster SVT-AV1 can't do)
+name=libaom
+version=3.14.1
+release=1
+description="AV1 video codec library (reference implementation)"
+url=https://aomedia.googlesource.com/aom/
+license="BSD-2-Clause"
+groups=(media)
+source=(https://storage.googleapis.com/aom-releases/libaom-$version.tar.gz)
+sha256=(44bf90dbd23e734d50e70a8c41c285193922938bd0d3bc2ee56764d181d55ef5)
+md5=(4a689bbc27ec095d253ed8d241077ad5)
+depends=(glibc gcc)
+makedepends=(cmake ninja nasm)
+
+prepare() {
+  sed -i 's/aom aom_static/aom/' cmake/aom_install.cmake
+}
+build() {
+  mkdir aom-build
+  cd    aom-build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D BUILD_SHARED_LIBS=1       \
+        -D ENABLE_DOCS=no            \
+        -G Ninja ..
+  ninja
+}
+package() {
+  cd aom-build
+  DESTDIR="$PKG" ninja install
+}

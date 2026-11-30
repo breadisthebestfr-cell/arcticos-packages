@@ -1,0 +1,31 @@
+# BLFS 13.1: sdl2-compat (the SDL2 library, running on top of SDL3).
+# For programs and games written for SDL2, and Plasma's game controller page.
+name=sdl2-compat
+version=2.32.70
+release=1
+description="SDL2 compatibility layer on top of SDL3"
+url=https://www.libsdl.org
+license="Zlib"
+groups=(media)
+source=(https://www.libsdl.org/release/sdl2-compat-$version.tar.gz)
+sha256=(998fa62557eb46ffe7e5c3e2c123bc332f7df9d9f593b3ceed88ed1158428a44)
+md5=(ba9179f09652a6395b3673e4ce8c473b)
+depends=(sdl3)
+makedepends=(cmake ninja)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr   \
+        -D CMAKE_BUILD_TYPE=Release    \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON \
+        -D SDL2COMPAT_STATIC=OFF       \
+        -D SDL2COMPAT_TESTS=OFF        \
+        -W no-author -G Ninja ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  rm -vf "$PKG"/usr/lib/libSDL2_test.a
+}

@@ -1,0 +1,32 @@
+# KDE Gear 26.08.3: kdegraphics-thumbnailers (not in BLFS 13.1). Dolphin
+# previews for PDF/PostScript (needs Ghostscript at run time), camera RAW,
+# Blender files and Mobipocket e-books.
+name=kdegraphics-thumbnailers
+version=26.08.3
+release=1
+description="Thumbnailers for documents, RAW photos and e-books"
+url=https://apps.kde.org/
+license="GPL-2.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kdegraphics-thumbnailers-$version.tar.xz)
+sha256=(529ea393d10d8cf6d6767b739e816b570dc6490d009d95ad8ff411d0bf935b80)
+depends=(kio karchive libkexiv2 libkdcraw kdegraphics-mobipocket)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

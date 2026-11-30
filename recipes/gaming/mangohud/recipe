@@ -1,0 +1,62 @@
+# ArcticOS (B11 part 2): MangoHud, the in-game performance overlay (FPS,
+# frame time, CPU/GPU load + temperature, RAM/VRAM), 64 + 32-bit, Vulkan
+# layer *and* OpenGL (its preload "shim", the part Mint's setup lacked).
+# Not in BLFS. The release's "-Source" tarball carries the libraries it
+# builds in (Dear ImGui, ImPlot, spdlog, Vulkan-Headers and
+# Vulkan-Utility-Libraries at the versions MangoHud tests with), so nothing
+# is downloaded during the build. MangoHud doesn't sign its releases: the
+# pinned SHA-256 is the one GitHub lists for the release file
+# (asset digest, v0.8.4, 2026-05-27).
+# ArcticOS changes (mangohud-0.8.4-arcticos-1.patch, src/keybinds.cpp):
+# - a hotkey written with the left Shift key also works with the right one
+#   (the ArcticOS hotkey is "Shift+F12", either Shift)
+# - GameMode for games: when ARCTICOS_GAMEMODE=1, MangoHud asks GameMode to
+#   start once the program shows its first frame (programs on MangoHud's
+#   blacklist, like Steam itself, never get that far)
+# - no mangoplot (needs numpy + matplotlib), no mangoapp/mangohudctl (they
+#   belong with Gamescope, part 3)
+# The ArcticOS look, presets and the on/off + theme switch are in the
+# arcticos-overlay package.
+name=mangohud
+version=0.8.4
+release=1
+description="In-game performance overlay for Vulkan and OpenGL (64 + 32-bit)"
+url=https://github.com/flightlessmango/MangoHud
+license="MIT"
+groups=(gaming)
+source=(https://github.com/flightlessmango/MangoHud/releases/download/v$version/MangoHud-v$version-Source.tar.xz
+        mangohud-$version-arcticos-1.patch)
+sha256=(bbe5a2b976313c53f21dc24b98bbed03226589460a0cce20d923cb2c36c9d8b0
+        SKIP)
+depends=(glibc gcc libX11 wayland libxkbcommon dbus vulkan-loader mesa gamemode)
+makedepends=(meson ninja glslang python mako)
+
+prepare() {
+  patch -Np1 -i "$SRCDIR"/mangohud-$version-arcticos-1.patch
+}
+build() {
+  meson setup build --prefix=/usr --buildtype=release \
+        -D mangoplot=disabled -D tests=disabled \
+        -D with_xnvctrl=disabled -D with_nvml=disabled
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # 32-bit: the Vulkan layer and the OpenGL libraries for 32-bit games
+  meson setup build32 --prefix=/usr --buildtype=release --cross-file=lib32 \
+        -D mangoplot=disabled -D tests=disabled -D include_doc=false \
+        -D with_xnvctrl=disabled -D with_nvml=disabled
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR32 ninja -C build32 install
+  install -d "$PKG"/usr/lib32
+  cp -av DESTDIR32/usr/lib32/mangohud "$PKG"/usr/lib32/
+  install -Dm644 DESTDIR32/usr/share/vulkan/implicit_layer.d/MangoHud.x86.json \
+                 "$PKG"/usr/share/vulkan/implicit_layer.d/MangoHud.x86.json
+  install -Dm644 LICENSE "$PKG"/usr/share/licenses/mangohud/LICENSE
+  for d in lib lib32; do
+    for l in libMangoHud.so libMangoHud_opengl.so libMangoHud_shim.so; do
+      [[ -f "$PKG"/usr/$d/mangohud/$l ]]
+    done
+  done
+  [[ -f "$PKG"/usr/share/vulkan/implicit_layer.d/MangoHud.x86_64.json ]]
+}

@@ -1,0 +1,21 @@
+# BLFS 13.1: libxkbfile (Xorg library, 64-bit; xkbcomp and Xwayland need it)
+name=libxkbfile
+version=1.2.0
+release=1
+description="X keyboard file manipulation library"
+url=https://www.x.org
+license="MIT"
+groups=(desktop)
+source=(https://www.x.org/pub/individual/lib/libxkbfile-$version.tar.xz)
+sha256=(7f71884e5faf56fb0e823f3848599cf9b5a9afce51c90982baeb64f635233ebf)
+md5=(fa0faa5b6a8e726186c535d73712ccea)
+depends=(glibc libX11)
+makedepends=(meson ninja)
+
+build() {
+  meson setup --prefix=/usr --buildtype=release build
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+}

@@ -1,0 +1,52 @@
+# BLFS 13.1: make-ca (the trusted certificate authorities, so HTTPS works:
+# curl, Python, Qt, frost). The book downloads Mozilla's list when it
+# installs; here it is a pinned file from NSS 3.134 instead.
+# Release 2 (B11): links at the places downloaded programs look for the
+# list (Steam's client: /etc/pki/tls/cert.pem; OpenSSL's own default and
+# many others: /etc/ssl/cert.pem). Without them Steam couldn't download its
+# client ("http error 0"). /etc/ssl/certs/ca-certificates.crt (Debian's
+# place) can't be one: make-ca empties /etc/ssl/certs each time it runs.
+name=make-ca
+version=1.16.1
+release=2
+_nss=NSS_3_134_RTM
+description="Trusted root certificates (Mozilla's list) for OpenSSL and p11-kit"
+url=https://github.com/lfs-book/make-ca
+license="MIT AND MPL-2.0"
+groups=(desktop)
+source=(https://github.com/lfs-book/make-ca/archive/v$version/make-ca-$version.tar.gz
+        certdata-$_nss.txt::https://hg.mozilla.org/projects/nss/raw-file/$_nss/lib/ckfw/builtins/certdata.txt)
+sha256=(98c7e6fded1938b972d0177b5d5e925d318be87f84ee9e4cad680656a8c29414
+        6d177e33ab54b338edfee24dc3868585833636716a320a725137ab4a15927292)
+depends=(p11-kit openssl coreutils)
+
+prepare() {
+  sed '/mktemp/s/-t //' -i make-ca
+}
+package() {
+  make DESTDIR="$PKG" install
+  install -vdm755 "$PKG"/etc/ssl/local
+  # ArcticOS: instead of 'make-ca -g' (download at install time), the pinned
+  # list and the p11-kit anchors made from it are in the package. The files
+  # programs read (/etc/ssl/certs, /etc/pki/tls/certs/ca-bundle.crt) are made
+  # on the system by frost's "certificate stores" hook ('make-ca -r'): p11-kit's
+  # trust tool only reads the system's anchors, so they can't be made here.
+  # New certificates arrive as package updates (update-pki.timer stays off).
+  PATH="$PKG/usr/sbin:$PKG/usr/libexec/make-ca:$PATH" \
+    "$PKG"/usr/sbin/make-ca -f -C "$SRCDIR"/certdata-$_nss.txt -D "$PKG"
+  test -s "$PKG"/etc/ssl/certdata.txt
+  [[ $(ls "$PKG"/etc/pki/anchors/*.p11-kit | wc -l) -gt 100 ]]
+  rm -rf "$PKG"/etc/ssl/certs "$PKG"/etc/pki/tls
+  install -vdm755 "$PKG"/etc/pki/tls
+  ln -sv certs/ca-bundle.crt "$PKG"/etc/pki/tls/cert.pem
+  ln -sv ../pki/tls/certs/ca-bundle.crt "$PKG"/etc/ssl/cert.pem
+  # ArcticOS: Python's pip uses the system list (book: /etc/profile.d step)
+  mkdir -pv "$PKG"/etc/profile.d
+  cat > "$PKG"/etc/profile.d/pythoncerts.sh << "END"
+# Begin /etc/profile.d/pythoncerts.sh
+
+export _PIP_STANDALONE_CERT=/etc/pki/tls/certs/ca-bundle.crt
+
+# End /etc/profile.d/pythoncerts.sh
+END
+}

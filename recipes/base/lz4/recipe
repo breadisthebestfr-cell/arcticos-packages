@@ -1,0 +1,24 @@
+# MLFS 13.1, 8.9 Lz4
+name=lz4
+version=1.10.0
+release=1
+description="LZ4 fast compression tools and library (64 + 32-bit)"
+license="BSD-2-Clause AND GPL-2.0-or-later"
+groups=(base)
+source=(https://github.com/lz4/lz4/releases/download/v$version/lz4-$version.tar.gz)
+sha256=(537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b)
+depends=(glibc)
+
+build() { make BUILD_STATIC=no PREFIX=/usr; }
+check() { make -j1 check; }
+package() {
+  make BUILD_STATIC=no PREFIX=/usr DESTDIR="$PKG" install
+  make clean
+  CC="gcc -m32" make BUILD_STATIC=no -C lib
+  make BUILD_STATIC=no    \
+       PREFIX=/usr        \
+       LIBDIR=/usr/lib32  \
+       DESTDIR=$(pwd)/m32 \
+       -C lib install
+  cp -vR m32/usr/lib32/* "$PKG"/usr/lib32/
+}

@@ -1,0 +1,37 @@
+# BLFS: Wayland (the display protocol Plasma uses; 64 + 32-bit)
+name=wayland
+version=1.26.0
+release=1
+description="Wayland display protocol libraries and wayland-scanner (64 + 32-bit)"
+url=https://wayland.freedesktop.org
+license=MIT
+groups=(graphics)
+source=(https://gitlab.freedesktop.org/wayland/wayland/-/releases/$version/downloads/wayland-$version.tar.xz)
+sha256=(64176eaa46e4969903e286f8e5ef8331affc17fdf03ac9b58381d2b23162b7a3)
+depends=(glibc libffi expat libxml2)
+makedepends=(meson ninja)
+
+build() {
+  meson setup build --prefix=/usr --buildtype=release -D documentation=false -D tests=false
+  ninja -C build
+}
+package() {
+  DESTDIR="$PKG" ninja -C build install
+  # ArcticOS: a 32-bit (cross) build runs the 64-bit wayland-scanner, which
+  # isn't installed yet here: point meson at the one just built. No DTD check
+  # in the 32-bit build (it would need a 32-bit libxml2; only the 32-bit
+  # libraries are packaged anyway).
+  mkdir -p native-pc
+  cat > native-pc/wayland-scanner.pc << EOF2
+wayland_scanner=$S/build/src/wayland-scanner
+Name: Wayland Scanner
+Description: Wayland scanner (64-bit, from this build)
+Version: $version
+EOF2
+  meson setup build32 --prefix=/usr --buildtype=release --cross-file=lib32 \
+        -D build.pkg_config_path=$PWD/native-pc \
+        -D documentation=false -D tests=false -D dtd_validation=false
+  ninja -C build32
+  DESTDIR=$PWD/DESTDIR ninja -C build32 install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

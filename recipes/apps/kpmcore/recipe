@@ -1,0 +1,33 @@
+# KDE Gear 26.08.3: KPMcore (not in BLFS 13.1). The partitioning engine
+# behind Partition Manager. At run time it calls the usual disk tools
+# (sfdisk, mkfs.*, smartctl, ...); FAT and SMART come from dosfstools and
+# smartmontools, ext4 and btrfs tools are already in the system.
+name=kpmcore
+version=26.08.3
+release=1
+description="Partition management library"
+url=https://apps.kde.org/
+license="GPL-3.0-or-later"
+groups=(apps)
+source=(https://download.kde.org/stable/release-service/$version/src/kpmcore-$version.tar.xz)
+sha256=(de84307a2233e761a9d37ac1ab411363613312a5abc2ce348b366ae081da644b)
+depends=(kcoreaddons ki18n kwidgetsaddons polkit-qt-1 util-linux smartmontools dosfstools e2fsprogs btrfs-progs)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

@@ -1,0 +1,33 @@
+# MLFS 13.1, 8.83 E2fsprogs
+name=e2fsprogs
+version=1.47.4
+release=1
+description="ext2/3/4 file system tools"
+license="GPL-2.0-or-later"
+groups=(base)
+source=(https://downloads.sourceforge.net/project/e2fsprogs/e2fsprogs/v$version/e2fsprogs-$version.tar.gz)
+sha256=(2cec05f39c20ee621f14926195664e66e6017190ac8e4bbdb16d86082e43c5da)
+depends=(glibc util-linux)
+
+build() {
+  mkdir -v build
+  cd       build
+  ../configure --prefix=/usr       \
+               --sysconfdir=/etc   \
+               --enable-elf-shlibs \
+               --disable-libblkid  \
+               --disable-libuuid   \
+               --disable-uuidd     \
+               --disable-fsck
+  make
+}
+check() { cd build; make check; }
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  rm -fv "$PKG"/usr/lib/{libcom_err,libe2p,libext2fs,libss}.a
+  gunzip -v "$PKG"/usr/share/info/libext2fs.info.gz
+  makeinfo -o      doc/com_err.info ../lib/et/com_err.texinfo
+  install -v -m644 doc/com_err.info "$PKG"/usr/share/info
+  sed 's/metadata_csum_seed,//' -i "$PKG"/etc/mke2fs.conf
+}

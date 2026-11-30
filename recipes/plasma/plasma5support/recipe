@@ -1,0 +1,34 @@
+# BLFS 13.1 "Building Plasma" (plasma5support), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=plasma5support
+version=6.8.3
+release=1
+description="Support library for older Plasma widgets (data engines)"
+url=https://invent.kde.org/plasma/plasma5support
+license="LGPL-2.1-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/plasma5support-$version.tar.xz)
+sha256=(e97329a0b0d200df15ec30cbf14c8572c72869eef65629a96e8cb3706361d105)
+depends=(libksysguard plasma-activities networkmanager-qt kconfig kcoreaddons kguiaddons kholidays ki18n kidletime kio knotifications kservice solid kunitconversion qtdeclarative)
+makedepends=(cmake extra-cmake-modules qttools)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

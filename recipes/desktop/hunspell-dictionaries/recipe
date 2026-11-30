@@ -1,0 +1,25 @@
+# ArcticOS: spelling dictionaries (English US/UK and Dutch) from
+# LibreOffice's dictionary collection, for Hunspell (KDE, Firefox, ...)
+name=hunspell-dictionaries
+version=26.8.3.1
+release=1
+description="Hunspell dictionaries: English (US, UK) and Dutch"
+url=https://www.libreoffice.org
+license="LGPL-2.1-or-later AND BSD-3-Clause AND MIT"
+groups=(desktop)
+source=(https://download.documentfoundation.org/libreoffice/src/${version%.*}/libreoffice-dictionaries-$version.tar.xz)
+sha256=(62652a9ff21dc04f76042c72034d6920db9b054d56b4fa72151d031daaa92164)
+depends=(hunspell)
+
+package() {
+  install -vdm755 "$PKG"/usr/share/hunspell "$PKG"/usr/share/licenses/hunspell-dictionaries
+  for d in en/en_US en/en_GB nl_NL/nl_NL; do
+    install -vm644 dictionaries/$d.aff dictionaries/$d.dic "$PKG"/usr/share/hunspell/
+  done
+  install -vm644 dictionaries/en/README_en_US.txt dictionaries/en/README_en_GB.txt \
+                 "$PKG"/usr/share/licenses/hunspell-dictionaries/
+  install -vm644 dictionaries/nl_NL/LICENSE.txt "$PKG"/usr/share/licenses/hunspell-dictionaries/LICENSE_nl_NL.txt
+  # some programs look in the older myspell folder
+  install -vdm755 "$PKG"/usr/share/myspell
+  ln -s ../hunspell "$PKG"/usr/share/myspell/dicts
+}

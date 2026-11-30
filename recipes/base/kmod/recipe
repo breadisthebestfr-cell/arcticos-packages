@@ -1,0 +1,33 @@
+# MLFS 13.1, 8.61 Kmod
+name=kmod
+version=34.2
+release=1
+description="Kernel module tools (modprobe, lsmod; 64 + 32-bit library)"
+license="LGPL-2.1-or-later AND GPL-2.0-or-later"
+groups=(base)
+source=(https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-$version.tar.xz)
+sha256=(5a5d5073070cc7e0c7a7a3c6ec2a0e1780850c8b47b3e3892226b93ffcb9cb54)
+depends=(glibc zlib xz zstd openssl)
+
+makedepends=(meson ninja)
+build() {
+  mkdir -p build
+  cd       build
+  meson setup --prefix=/usr ..    \
+              --buildtype=release \
+              -D manpages=false
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  rm -rf ./*
+  meson setup --prefix=/usr       \
+              --buildtype=release \
+              --cross-file=lib32  \
+              -D manpages=false   \
+              ..
+  ninja
+  DESTDIR=$PWD/DESTDIR ninja install
+  cp -Rv DESTDIR/usr/lib32/* "$PKG"/usr/lib32
+}

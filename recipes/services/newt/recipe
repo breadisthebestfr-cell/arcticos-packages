@@ -1,0 +1,29 @@
+# BLFS 13.1: newt (text-mode windows; gives NetworkManager its "nmtui" menu,
+# handy for getting online from a console if the desktop won't start)
+name=newt
+version=0.52.25
+release=1
+description="Text mode windowing library based on S-Lang"
+url=https://pagure.io/newt
+license="LGPL-2.0-only"
+groups=(services)
+# ArcticOS: the book's pagure.org link is gone (404); the same file (same
+# MD5 as the book) from the BLFS mirror.
+source=(https://ftp.osuosl.org/pub/blfs/conglomeration/newt/newt-$version.tar.gz)
+sha256=(ef0ca9ee27850d1a5c863bb7ff9aa08096c9ed312ece9087b30f3a426828de82)
+md5=(cca66ed1d8774fb9e3f6a33525de416d)
+depends=(glibc popt slang)
+
+# ArcticOS: no --with-gpm-support (GPM, console mouse, isn't in ArcticOS) and
+# no Python module (--without-python; nothing uses it).
+build() {
+  sed -e '/install -m 644 $(LIBNEWT)/ s/^/#/' \
+      -e '/$(LIBNEWT):/,/rv/ s/^/#/'          \
+      -e 's/$(LIBNEWT)/$(LIBNEWTSH)/g'        \
+      -i Makefile.in
+  ./configure --prefix=/usr --without-python --without-tcl
+  make
+}
+package() {
+  make DESTDIR="$PKG" install
+}

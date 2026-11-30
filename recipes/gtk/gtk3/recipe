@@ -1,0 +1,37 @@
+# BLFS 13.1: GTK3. Firefox is a GTK3 program; GTK apps get the Breeze look
+# through breeze-gtk + kde-gtk-config.
+name=gtk3
+version=3.24.52
+release=1
+description="GTK 3 toolkit (for Firefox and other GTK programs)"
+url=https://www.gtk.org
+license="LGPL-2.1-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/gtk/${version%.*}/gtk-$version.tar.xz)
+sha256=(80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f)
+md5=(4dfad1e56bf8ad25dfab58add17e7146)
+depends=(at-spi2-core gdk-pixbuf libepoxy pango cairo glib hicolor-icon-theme iso-codes libxkbcommon wayland fontconfig libX11 libXi libXext libXcursor libXdamage libXfixes libXcomposite libXrandr libXinerama gsettings-desktop-schemas)
+makedepends=(meson ninja wayland-protocols docbook-xsl-nons libxslt)
+
+# ArcticOS: -D introspection=false (no GObject introspection), and the input
+# method modules are built into GTK (-D builtin_immodules=all), so the
+# immodules cache from the book's DESTDIR note isn't needed. The compiled
+# schemas file is made by frost's GSettings hook.
+# adwaita-icon-theme (the book's recommended icons) is left out: it needs
+# librsvg (Rust), and Plasma sets GTK programs to the Breeze icons instead.
+build() {
+  mkdir build
+  cd    build
+  meson setup ..            \
+        --prefix=/usr       \
+        --buildtype=release \
+        -D man=true         \
+        -D broadway_backend=true \
+        -D introspection=false \
+        -D builtin_immodules=all
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

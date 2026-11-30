@@ -1,0 +1,32 @@
+# BLFS 13.1: Qca (Qt Cryptographic Architecture; KDE's password and
+# encryption features use it). ArcticOS: 2.3.12 (the book has 2.3.10 plus a
+# patch for OpenSSL 4; 2.3.12 already has those fixes).
+name=qca
+version=2.3.12
+release=1
+description="Qt Cryptographic Architecture"
+url=https://invent.kde.org/libraries/qca
+license="LGPL-2.1-or-later"
+groups=(frameworks)
+source=(https://download.kde.org/stable/qca/$version/qca-$version.tar.xz)
+sha256=(d4a2b3aa0272d73ea0c4cd2140960177fa34ddc2030e59a48ecfb80c757572c3)
+depends=(qtbase openssl libgcrypt)
+makedepends=(cmake)
+
+build() {
+  sed -i 's@cert.pem@certs/ca-bundle.crt@' CMakeLists.txt
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr                 \
+        -D CMAKE_BUILD_TYPE=Release                \
+        -D QT6=ON                                  \
+        -D BUILD_TESTS=OFF                         \
+        -D QCA_INSTALL_IN_QT_PREFIX=ON             \
+        -D QCA_MAN_INSTALL_DIR:PATH=/usr/share/man \
+        ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+}

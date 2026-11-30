@@ -1,0 +1,95 @@
+# BLFS 13.1: Linux-PAM (login checks for login, su, sudo, SDDM, the lock
+# screen). Afterwards shadow and systemd are rebuilt to use it.
+name=linux-pam
+version=1.7.2
+release=1
+description="Pluggable Authentication Modules"
+url=https://github.com/linux-pam/linux-pam
+license="BSD-3-Clause OR GPL-2.0-or-later"
+groups=(desktop)
+source=(https://github.com/linux-pam/linux-pam/releases/download/v$version/Linux-PAM-$version.tar.xz)
+sha256=(3d86b6383fb5fd9eb9578d2cd47d92801191f4bf3f9bc61419bfefc8aa1e531a)
+md5=(934c26eca3fada956356a30489e86291)
+depends=(glibc libxcrypt)
+makedepends=(meson ninja)
+
+prepare() {
+  sed -e "s/'elinks'/'lynx'/"                       \
+      -e "s/'-no-numbering', '-no-references'/      \
+            '-force-html', '-nonumbers', '-stdin'/" \
+      -i meson.build
+}
+# ArcticOS: -D docs=disabled (the man pages need DocBook, which isn't
+# installed yet; the book has it by this point)
+build() {
+  mkdir build
+  cd    build
+  meson setup ..        \
+    --prefix=/usr       \
+    --buildtype=release \
+    -D docdir=/usr/share/doc/Linux-PAM-$version \
+    -D docs=disabled
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+  chmod -v 4755 "$PKG"/usr/sbin/unix_chkpwd
+  install -vdm755 "$PKG"/etc/pam.d
+  cat > "$PKG"/etc/pam.d/system-account << "END"
+# Begin /etc/pam.d/system-account
+
+account   required    pam_unix.so
+
+# End /etc/pam.d/system-account
+END
+  cat > "$PKG"/etc/pam.d/system-auth << "END"
+# Begin /etc/pam.d/system-auth
+
+auth      required    pam_unix.so
+
+# End /etc/pam.d/system-auth
+END
+  # ArcticOS: the systemd lines the book appends after rebuilding systemd are
+  # in this file from the start (a package can't append to another's file).
+  # Both are harmless before systemd has PAM support: loginuid is part of
+  # Linux-PAM and pam_systemd is optional.
+  cat > "$PKG"/etc/pam.d/system-session << "END"
+# Begin /etc/pam.d/system-session
+
+session   required    pam_unix.so
+
+# Begin Systemd addition
+
+session  required    pam_loginuid.so
+session  optional    pam_systemd.so
+
+# End Systemd addition
+
+# End /etc/pam.d/system-session
+END
+  cat > "$PKG"/etc/pam.d/system-password << "END"
+# Begin /etc/pam.d/system-password
+
+# use yescrypt hash for encryption, use shadow, and try to use any
+# previously defined authentication token (chosen password) set by any
+# prior module.
+password  required    pam_unix.so       yescrypt shadow try_first_pass
+
+# End /etc/pam.d/system-password
+END
+  cat > "$PKG"/etc/pam.d/other << "END"
+# Begin /etc/pam.d/other
+
+auth        required        pam_warn.so
+auth        required        pam_deny.so
+account     required        pam_warn.so
+account     required        pam_deny.so
+password    required        pam_warn.so
+password    required        pam_deny.so
+session     required        pam_warn.so
+session     required        pam_deny.so
+
+# End /etc/pam.d/other
+END
+}

@@ -1,0 +1,44 @@
+# MLFS 13.1, 8.66 GRUB
+name=grub
+version=2.14
+release=2
+description="GRUB boot loader (BIOS + x86_64/i386 EFI)"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/grub/grub-$version.tar.xz)
+sha256=(bc8d3c73535b8838d8c8e2654d73edc4e6ae8c8acdb45d5df5dc9a1547446d43)
+depends=(glibc xz gettext)
+# ArcticOS (Look track round 2): with FreeType, GRUB also builds grub-mkfont,
+# which turns the Inter font into GRUB's own font files for the boot menu
+# theme (arcticos-grub-theme). Only grub-mkfont uses it.
+makedepends=(freetype)
+
+flags=book
+build() {
+  unset {C,CPP,CXX,LD}FLAGS
+  sed 's/--image-base/--nonexist-linker-option/' -i configure
+}
+package() {
+  unset {C,CPP,CXX,LD}FLAGS
+  for target in "" x86_64 i386; do
+    if [[ -n $target ]]; then
+      make clean
+      ./configure --prefix=/usr       \
+                  --sysconfdir=/etc   \
+                  --target=$target    \
+                  --with-platform=efi \
+                  --disable-efiemu    \
+                  --enable-grub-mkfont \
+                  --disable-werror
+    else
+      ./configure --prefix=/usr     \
+                  --sysconfdir=/etc \
+                  --disable-efiemu  \
+                  --enable-grub-mkfont \
+                  --disable-werror
+    fi
+    make
+    make DESTDIR="$PKG" install
+  done
+  [[ -x $PKG/usr/bin/grub-mkfont ]]
+}

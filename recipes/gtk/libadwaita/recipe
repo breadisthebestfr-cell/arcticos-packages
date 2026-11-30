@@ -1,0 +1,28 @@
+# BLFS 13.1: libadwaita (GNOME's extra widgets for GTK 4; LACT's window is
+# built with them, B11 part 3). ArcticOS: no introspection, no Vala
+# bindings (nothing here uses them), no demo program, no tests.
+name=libadwaita
+version=1.9.3
+release=1
+description="Building blocks for GTK 4 programs (GNOME style)"
+url=https://gnome.pages.gitlab.gnome.org/libadwaita/
+license="LGPL-2.1-or-later"
+groups=(gtk)
+source=(https://download.gnome.org/sources/libadwaita/${version%.*}/libadwaita-$version.tar.xz)
+sha256=(fc59b37028fe0126308e7b805d2f6e4e80227080a1797715e5e6286b8111e723)
+md5=(a7e9c57bec541b5032ae02f969d19fe5)
+depends=(gtk4 glib appstream fribidi)
+makedepends=(meson ninja sassc)
+
+build() {
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release \
+              -D introspection=disabled -D vapi=false \
+              -D examples=false -D tests=false ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}

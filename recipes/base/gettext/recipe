@@ -1,0 +1,22 @@
+# MLFS 13.1, 8.37 Gettext
+name=gettext
+version=1.0
+release=1
+description="GNU internationalisation tools"
+license="GPL-3.0-or-later"
+groups=(base)
+source=(https://ftpmirror.gnu.org/gettext/gettext-$version.tar.xz)
+sha256=(71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7)
+depends=(glibc acl ncurses)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/gettext-$version
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  chmod -v 0755 "$PKG"/usr/lib/preloadable_libintl.so
+}

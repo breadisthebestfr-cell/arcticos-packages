@@ -1,0 +1,14 @@
+# BLFS: xtrans (network code shared by X libraries; source-only headers)
+name=xtrans
+version=1.6.0
+release=1
+description="X transport library (headers)"
+url=https://www.x.org
+license=MIT
+groups=(graphics)
+source=(https://www.x.org/releases/individual/lib/xtrans-$version.tar.xz)
+sha256=(faafea166bf2451a173d9d593352940ec6404145c5d1da5c213423ce4d359e92)
+depends=()
+
+build() { ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static --docdir=/usr/share/doc/xtrans-$version; }
+package() { make DESTDIR="$PKG" install; }

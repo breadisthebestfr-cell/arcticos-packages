@@ -1,0 +1,26 @@
+# MLFS 13.1, 8.26 ISL
+name=isl
+version=0.28
+release=1
+description="Integer set library (used by GCC's optimiser)"
+license="MIT"
+groups=(base)
+source=(https://libisl.sourceforge.io/isl-$version.tar.xz)
+sha256=(3dc31b8e1b18329e42d5dfbf84dd55e15c59b61569a2ab246f61497d9592f727)
+depends=(gmp)
+
+build() {
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/isl-$version
+  make
+}
+check() { make check; }
+package() {
+  make DESTDIR="$PKG" install
+  install -vd "$PKG"/usr/share/doc/isl-$version
+  install -m644 doc/{CodingStyle,manual.pdf,SubmittingPatches,user.pod} \
+          "$PKG"/usr/share/doc/isl-$version
+  mkdir -pv "$PKG"/usr/share/gdb/auto-load/usr/lib
+  mv -v "$PKG"/usr/lib/libisl*gdb.py "$PKG"/usr/share/gdb/auto-load/usr/lib
+}

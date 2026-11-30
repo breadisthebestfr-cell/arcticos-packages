@@ -1,0 +1,38 @@
+# BLFS 13.1 "Building Plasma" (spectacle), version 6.8.3 (the book has 6.7.4).
+# Built like the book's loop over all Plasma packages, one recipe each.
+# ArcticOS: installed in /usr (KF6_PREFIX=/usr), so no extra links for
+# sessions or portals are needed (the book makes them only for /opt).
+name=spectacle
+version=6.8.3
+release=1
+description="Spectacle: screenshots and screen recording"
+url=https://invent.kde.org/plasma/spectacle
+license="GPL-2.0-or-later"
+groups=(plasma)
+source=(https://download.kde.org/stable/plasma/$version/spectacle-$version.tar.xz)
+sha256=(2c412a5e3bd4ecfc5a0a251acb04876030acc6224e08973b0d980d3611b4cb59)
+depends=(kpipewire kquickimageeditor layer-shell-qt kcoreaddons kwidgetsaddons kdbusaddons knotifications kconfig ki18n kio kwindowsystem kglobalaccel kxmlgui kguiaddons kirigami kstatusnotifieritem prison kcrash purpose qtdeclarative qtmultimedia qtwayland wayland plasma-wayland-protocols tesseract libxcb xcb-util xcb-util-image xcb-util-cursor)
+makedepends=(cmake extra-cmake-modules qttools kdoctools)
+
+# Spectacle is in the Plasma tarball set since 6.x (so it's here, not in apps).
+# It needs tesseract (text recognition in screenshots), QtMultimedia and
+# prison with its camera/scanner part (prison rebuilt with WITH_MULTIMEDIA).
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr        \
+        -D CMAKE_INSTALL_LIBEXECDIR=libexec \
+        -D CMAKE_SKIP_INSTALL_RPATH=ON      \
+        -D CMAKE_BUILD_TYPE=Release         \
+        -D BUILD_QT5=OFF                    \
+        -D BUILD_TESTING=OFF                \
+        -W no-author ..
+  make
+}
+package() {
+  cd build
+  make DESTDIR="$PKG" install
+  # settings files belong in /etc, never /usr/etc
+  [[ ! -e "$PKG"/usr/etc ]]
+}

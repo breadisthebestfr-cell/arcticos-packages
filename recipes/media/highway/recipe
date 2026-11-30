@@ -1,0 +1,29 @@
+# BLFS 13.1: highway (Google's SIMD library: fast image code on any CPU).
+# kquickimageeditor 0.7 needs it (Spectacle's screenshot editor).
+name=highway
+version=1.4.0
+release=1
+description="Portable SIMD/vector library"
+url=https://github.com/google/highway
+license="Apache-2.0 OR BSD-3-Clause"
+groups=(media)
+source=(https://github.com/google/highway/archive/$version/highway-$version.tar.gz)
+sha256=(e72241ac9524bb653ae52ced768b508045d4438726a303f10181a38f764a453c)
+md5=(9d335797777e17f827c7980b8313a34b)
+depends=(glibc gcc)
+makedepends=(cmake ninja)
+
+build() {
+  mkdir build
+  cd    build
+  cmake -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_BUILD_TYPE=Release  \
+        -D BUILD_TESTING=OFF         \
+        -D BUILD_SHARED_LIBS=ON      \
+        -G Ninja ..
+  ninja
+}
+package() {
+  cd build
+  DESTDIR="$PKG" ninja install
+}
